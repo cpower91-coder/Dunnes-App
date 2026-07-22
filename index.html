@@ -25,7 +25,7 @@
     .header h1 { margin: 0; font-size: 1.25rem; }
 
     /* Navigation Tabs */
-    .tabs { display: flex; background: white; border-bottom: 1px solid var(--border); sticky; top: 0; z-index: 10; }
+    .tabs { display: flex; background: white; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
     .tab-btn { flex: 1; padding: 12px; background: none; border: none; font-weight: 600; color: var(--subtext); cursor: pointer; }
     .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
 
@@ -57,13 +57,18 @@
     #interactive.viewport { width: 100%; height: 220px; background: #000; border-radius: 8px; overflow: hidden; position: relative; }
     #interactive.viewport video { width: 100%; height: 100%; object-fit: cover; }
 
-    /* Voucher & Summary Box */
+    /* Summary Box */
     .summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; margin-top: 12px; }
     .summary-line { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.9rem; }
     .summary-line.bold { font-weight: 700; font-size: 1.05rem; color: var(--primary-dark); }
     
     .progress-bar-bg { background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 6px; }
     .progress-bar-fill { background: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
+
+    /* Modal Popup overlay for scanned product input */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: white; border-radius: 12px; padding: 20px; width: 100%; max-width: 450px; }
   </style>
 </head>
 <body>
@@ -74,9 +79,9 @@
 
   <!-- Navigation Tabs -->
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('cart')">🛒 Trolley (<span id="cart-count">0</span>)</button>
-    <button class="tab-btn" onclick="switchTab('recipes')">🍲 Recipes</button>
-    <button class="tab-btn" onclick="switchTab('scanner')">📷 Scan / Items</button>
+    <button class="tab-btn active" onclick="switchTab('cart', event)">🛒 Trolley (<span id="cart-count">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('recipes', event)">🍲 Recipes</button>
+    <button class="tab-btn" onclick="switchTab('scanner', event)">📷 Scan / Catalog</button>
   </div>
 
   <div class="container">
@@ -132,7 +137,7 @@
         <div id="recipe-ingredients-inputs">
           <div style="display:flex; gap:6px; margin-bottom:6px;">
             <input type="text" placeholder="Ingredient (e.g. Minced Beef)" style="flex:2;" class="rec-ing-name">
-            <input type="number" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+            <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
           </div>
         </div>
         <button class="btn btn-secondary btn-small" onclick="addIngredientRow()" style="margin-bottom:10px;">+ Add Ingredient</button>
@@ -154,30 +159,66 @@
         <div id="interactive" class="viewport">
           <video id="video"></video>
         </div>
-        <button class="btn" style="margin-top:10px;" onclick="startCamera()">Start Camera Scan</button>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn" onclick="startCamera()">Start Camera</button>
+          <button class="btn btn-secondary" onclick="stopCamera()">Stop Camera</button>
+        </div>
         <p id="scanner-status" style="font-size:0.85rem; font-weight:bold; color:var(--primary); margin-top:6px;">Status: Camera Idle</p>
       </div>
 
       <div class="card">
-        <h2>Quick Add Daily Staples</h2>
-        <div id="staples-list">
-          <!-- Daily staples quick buttons -->
+        <h2>Saved Item Catalog / Staples</h2>
+        <div id="catalog-list">
+          <!-- Catalog items will render here -->
         </div>
       </div>
     </div>
 
   </div>
 
+  <!-- MODAL POPUP FOR SCANNED / NEW PRODUCT ENTRY -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="modal">
+      <h3 style="margin-top:0;">Barcode Product Details</h3>
+      <p style="font-size:0.8rem; color:var(--subtext);" id="modal-barcode-display">Barcode: -</p>
+      
+      <div style="margin-bottom:10px;">
+        <label style="font-size:0.8rem; font-weight:600;">Product Name:</label>
+        <input type="text" id="modal-product-name" style="width:100%; margin-top:4px;" placeholder="e.g. Dunnes Cheddar Cheese 200g">
+      </div>
+
+      <div style="margin-bottom:10px; display:flex; gap:10px;">
+        <div style="flex:1;">
+          <label style="font-size:0.8rem; font-weight:600;">Standard Price (€):</label>
+          <input type="number" step="0.01" id="modal-product-price" style="width:100%; margin-top:4px;" placeholder="2.50">
+        </div>
+        <div style="flex:1;">
+          <label style="font-size:0.8rem; font-weight:600;">Promo / Offer (€):</label>
+          <input type="number" step="0.01" id="modal-product-promo" style="width:100%; margin-top:4px;" placeholder="Optional">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button class="btn" onclick="confirmAddScannedItem()">Add to Trolley</button>
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // --- APP STATE DATA ---
-    let cart = [
+    // --- APP STATE DATA (Loaded from localStorage if available) ---
+    let cart = JSON.parse(localStorage.getItem('dunnes_cart')) || [
       { id: 1, name: "Dunnes Whole Milk 2L", price: 2.25, overridePrice: null, qty: 1, inPantry: false },
-      { id: 2, name: "Wholemeal Bread", price: 1.65, overridePrice: null, qty: 1, inPantry: false },
-      { id: 3, name: "Minced Beef 500g", price: 4.00, overridePrice: null, qty: 1, inPantry: false },
-      { id: 4, name: "Pampers Nappies", price: 6.50, overridePrice: null, qty: 1, inPantry: false }
+      { id: 2, name: "Wholemeal Bread", price: 1.65, overridePrice: null, qty: 1, inPantry: false }
     ];
 
-    let recipes = [
+    let catalog = JSON.parse(localStorage.getItem('dunnes_catalog')) || [
+      { barcode: "501002900001", name: "Dunnes Fresh Milk 2L", price: 2.25 },
+      { barcode: "501002900002", name: "Sliced White Bread", price: 1.40 },
+      { barcode: "501002900003", name: "Shampoo 400ml", price: 3.20 }
+    ];
+
+    let recipes = JSON.parse(localStorage.getItem('dunnes_recipes')) || [
       {
         id: 101,
         name: "Chicken Curry",
@@ -189,19 +230,21 @@
       }
     ];
 
-    let staples = [
-      { name: "Dunnes Fresh Milk 2L", price: 2.25 },
-      { name: "Sliced White Bread", price: 1.40 },
-      { name: "Toilet Roll 9 Pack", price: 4.50 },
-      { name: "Shampoo 400ml", price: 3.20 }
-    ];
+    let codeReaderControls = null;
+    let currentScannedBarcode = null;
+
+    function saveData() {
+      localStorage.setItem('dunnes_cart', JSON.stringify(cart));
+      localStorage.setItem('dunnes_catalog', JSON.stringify(catalog));
+      localStorage.setItem('dunnes_recipes', JSON.stringify(recipes));
+    }
 
     // --- TAB SWITCHING ---
-    function switchTab(tabId) {
+    function switchTab(tabId, evt) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
-      event.target.classList.add('active');
+      if (evt) evt.target.classList.add('active');
     }
 
     // --- CART RENDERING & LOGIC ---
@@ -217,7 +260,6 @@
       }
 
       cart.forEach((item, index) => {
-        const activePrice = item.overridePrice !== null ? item.overridePrice : item.price;
         const html = `
           <div class="item-row">
             <input type="checkbox" ${item.inPantry ? '' : 'checked'} onchange="togglePantry(${index})">
@@ -229,7 +271,7 @@
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
-              <input type="number" class="price-input" placeholder="Offer €" value="${item.overridePrice ?? ''}" onchange="setOverridePrice(${index}, this.value)">
+              <input type="number" step="0.01" class="price-input" placeholder="Offer €" value="${item.overridePrice ?? ''}" onchange="setOverridePrice(${index}, this.value)">
               <button class="btn btn-danger btn-small" onclick="removeItem(${index})">✕</button>
             </div>
           </div>
@@ -238,6 +280,7 @@
       });
 
       calculateTotals();
+      saveData();
     }
 
     function togglePantry(index) {
@@ -313,7 +356,7 @@
       row.style = "display:flex; gap:6px; margin-bottom:6px;";
       row.innerHTML = `
         <input type="text" placeholder="Ingredient" style="flex:2;" class="rec-ing-name">
-        <input type="number" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+        <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
       `;
       container.appendChild(row);
     }
@@ -340,9 +383,10 @@
       document.getElementById('recipe-ingredients-inputs').innerHTML = `
         <div style="display:flex; gap:6px; margin-bottom:6px;">
           <input type="text" placeholder="Ingredient" style="flex:2;" class="rec-ing-name">
-          <input type="number" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+          <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
         </div>`;
       renderRecipes();
+      saveData();
       alert("Recipe Saved!");
     }
 
@@ -354,7 +398,7 @@
           <div style="border-bottom:1px solid var(--border); padding:8px 0;">
             <div style="font-weight:bold;">${r.name}</div>
             <div style="font-size:0.8rem; color:var(--subtext); margin-bottom:6px;">${r.ingredients.map(i => i.name).join(', ')}</div>
-            <button class="btn btn-small" onclick="addRecipeToCart(${r.id})">+ Add All Ingredients to Cart</button>
+            <button class="btn btn-small" onclick="addRecipeToCart(${r.id})">+ Add Ingredients to Cart</button>
           </div>
         `;
         container.innerHTML += html;
@@ -379,51 +423,121 @@
       }
     }
 
-    // --- STAPLES & BARCODE SCANNER ENGINE ---
-    function renderStaples() {
-      const container = document.getElementById('staples-list');
+    // --- CATALOG ENGINE ---
+    function renderCatalog() {
+      const container = document.getElementById('catalog-list');
       container.innerHTML = '';
-      staples.forEach(s => {
+      catalog.forEach(item => {
         container.innerHTML += `
           <div class="item-row">
-            <div><strong>${s.name}</strong> - €${s.price.toFixed(2)}</div>
-            <button class="btn btn-small" onclick="addStapleToCart('${s.name}', ${s.price})">+ Add</button>
+            <div>
+              <strong>${item.name}</strong>
+              <div style="font-size:0.75rem; color:var(--subtext);">Code: ${item.barcode || 'N/A'} | Std: €${item.price.toFixed(2)}</div>
+            </div>
+            <button class="btn btn-small" onclick="addCatalogItemToCart('${item.name}', ${item.price})">+ Add</button>
           </div>
         `;
       });
     }
 
-    function addStapleToCart(name, price) {
+    function addCatalogItemToCart(name, price) {
       cart.push({ id: Date.now(), name, price, overridePrice: null, qty: 1, inPantry: false });
       renderCart();
     }
 
-    // Camera Scan Initialization
-    function startCamera() {
+    // --- BARCODE SCANNER & MODAL PRODUCT ENTRY ENGINE ---
+    async function startCamera() {
       const codeReader = new ZXing.BrowserMultiFormatReader();
-      document.getElementById('scanner-status').innerText = "Status: Camera Active... Point at Barcode";
+      document.getElementById('scanner-status').innerText = "Status: Camera Active... Scanning";
 
-      codeReader.decodeFromVideoDevice(null, 'video', (result, err) => {
-        if (result) {
-          document.getElementById('scanner-status').innerText = `Scanned Barcode: ${result.text}`;
-          cart.push({
-            id: Date.now(),
-            name: `Scanned Item (${result.text.substring(0, 6)}...)`,
-            price: 2.50,
-            overridePrice: null,
-            qty: 1,
-            inPantry: false
-          });
-          renderCart();
-          alert(`Scanned Barcode ${result.text} added to trolley!`);
-        }
-      });
+      try {
+        codeReaderControls = await codeReader.decodeFromVideoDevice(undefined, 'video', async (result, err) => {
+          if (result) {
+            // Pause scanner
+            stopCamera();
+            currentScannedBarcode = result.text;
+            document.getElementById('scanner-status').innerText = `Scanned Barcode: ${result.text}`;
+            
+            // Open product input modal
+            await openProductModal(result.text);
+          }
+        });
+      } catch (e) {
+        document.getElementById('scanner-status').innerText = "Error starting camera: " + e.message;
+      }
     }
 
-    // --- INITIAL APP STARTUP ---
+    function stopCamera() {
+      if (codeReaderControls) {
+        codeReaderControls.stop();
+        codeReaderControls = null;
+      }
+      document.getElementById('scanner-status').innerText = "Status: Camera Stopped";
+    }
+
+    async function openProductModal(barcode) {
+      document.getElementById('modal-barcode-display').innerText = `Barcode: ${barcode}`;
+      document.getElementById('modal-product-name').value = '';
+      document.getElementById('modal-product-price').value = '';
+      document.getElementById('modal-product-promo').value = '';
+
+      // 1. Check if barcode already exists in local catalog
+      const existing = catalog.find(c => c.barcode === barcode);
+      if (existing) {
+        document.getElementById('modal-product-name').value = existing.name;
+        document.getElementById('modal-product-price').value = existing.price;
+      } else {
+        // 2. Fetch product name from Open Food Facts API
+        try {
+          const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`);
+          const data = await res.json();
+          if (data.status === 1 && data.product && data.product.product_name) {
+            document.getElementById('modal-product-name').value = data.product.product_name;
+          }
+        } catch (e) {
+          console.log("Product API lookup failed", e);
+        }
+      }
+
+      document.getElementById('product-modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('product-modal').classList.remove('active');
+    }
+
+    function confirmAddScannedItem() {
+      const name = document.getElementById('modal-product-name').value || `Item (${currentScannedBarcode.substring(0,6)})`;
+      const price = parseFloat(document.getElementById('modal-product-price').value) || 1.50;
+      const promoVal = document.getElementById('modal-product-promo').value;
+      const overridePrice = promoVal !== '' ? parseFloat(promoVal) : null;
+
+      // 1. Save to catalog if not present
+      if (!catalog.some(c => c.barcode === currentScannedBarcode)) {
+        catalog.push({ barcode: currentScannedBarcode, name, price });
+        renderCatalog();
+      }
+
+      // 2. Add item to active cart
+      cart.push({
+        id: Date.now(),
+        name,
+        price,
+        overridePrice,
+        qty: 1,
+        inPantry: false
+      });
+
+      closeModal();
+      renderCart();
+      saveData();
+      switchTab('cart');
+    }
+
+    // --- INITIAL STARTUP ---
     renderCart();
     renderRecipes();
-    renderStaples();
+    renderCatalog();
   </script>
 </body>
 </html>
