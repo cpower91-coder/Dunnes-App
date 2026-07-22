@@ -36,20 +36,25 @@
     .card { background: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
 
-    /* Lists & Items */
-    .item-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
-    .item-row:last-child { border-bottom: none; }
-    .item-info { flex: 1; margin-left: 10px; }
-    .item-name { font-weight: 600; font-size: 0.95rem; }
-    .item-sub { font-size: 0.8rem; color: var(--subtext); }
+    /* Cart Item Card Layout */
+    .cart-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .cart-card.pantry { opacity: 0.5; background: #f1f5f9; }
+    .cart-top-row { display: flex; align-items: center; gap: 8px; }
+    .cart-name-input { font-weight: 600; font-size: 0.95rem; border: 1px solid transparent; background: transparent; width: 100%; border-radius: 4px; padding: 2px 4px; }
+    .cart-name-input:focus { border: 1px solid var(--primary); background: #fff; }
+    
+    .cart-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.8rem; }
+    .price-group { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--subtext); }
     
     /* Inputs & Controls */
-    input[type="number"], input[type="text"], select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
-    .price-input { width: 70px; text-align: right; }
+    input[type="number"], input[type="text"] { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; }
+    .num-input { width: 65px; text-align: right; }
+    .qty-btn { width: 28px; height: 28px; background: #e2e8f0; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    
     .btn { background: var(--primary); color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 0.95rem; }
     .btn-small { width: auto; padding: 6px 10px; font-size: 0.8rem; background: var(--primary); }
     .btn-secondary { background: #475569; }
-    .btn-danger { background: #ef4444; }
+    .btn-danger { background: #ef4444; color: white; border: none; border-radius: 6px; width: 28px; height: 28px; cursor: pointer; }
 
     /* Summary Box */
     .summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; margin-top: 12px; }
@@ -70,7 +75,7 @@
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('cart', event)">🛒 Trolley (<span id="cart-count">0</span>)</button>
     <button class="tab-btn" onclick="switchTab('recipes', event)">🍲 Recipes</button>
-    <button class="tab-btn" onclick="switchTab('items', event)">➕ Quick Add Items</button>
+    <button class="tab-btn" onclick="switchTab('items', event)">➕ Quick Add</button>
   </div>
 
   <div class="container">
@@ -103,7 +108,7 @@
       <div class="card">
         <h2>Active Shopping List</h2>
         <div id="cart-items-container">
-          <!-- Live items render here -->
+          <!-- Editable cart items render here -->
         </div>
       </div>
 
@@ -209,7 +214,7 @@
       if (evt) evt.target.classList.add('active');
     }
 
-    // --- CART RENDERING & LOGIC ---
+    // --- CART RENDERING & EDITING LOGIC ---
     function renderCart() {
       const container = document.getElementById('cart-items-container');
       document.getElementById('cart-count').innerText = cart.length;
@@ -223,18 +228,34 @@
 
       cart.forEach((item, index) => {
         const html = `
-          <div class="item-row">
-            <input type="checkbox" ${item.inPantry ? '' : 'checked'} onchange="togglePantry(${index})">
-            <div class="item-info" style="${item.inPantry ? 'text-decoration: line-through; opacity:0.5;' : ''}">
-              <div class="item-name">${item.name} ${item.inPantry ? '(In Pantry)' : ''}</div>
-              <div class="item-sub">
-                Std: €${item.price.toFixed(2)} 
-                ${item.overridePrice !== null ? `<b style="color:red;"> | Offer: €${item.overridePrice.toFixed(2)}</b>` : ''}
-              </div>
+          <div class="cart-card ${item.inPantry ? 'pantry' : ''}">
+            <!-- Top Row: Checkbox & Editable Name -->
+            <div class="cart-top-row">
+              <input type="checkbox" ${item.inPantry ? '' : 'checked'} onchange="togglePantry(${index})">
+              <input type="text" class="cart-name-input" value="${item.name}" onchange="updateName(${index}, this.value)">
+              <button class="btn-danger" onclick="removeItem(${index})">✕</button>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <input type="number" step="0.01" class="price-input" placeholder="Offer €" value="${item.overridePrice ?? ''}" onchange="setOverridePrice(${index}, this.value)">
-              <button class="btn btn-danger btn-small" onclick="removeItem(${index})">✕</button>
+
+            <!-- Bottom Row: Price, Promo, Qty Controls -->
+            <div class="cart-controls-row">
+              <!-- Qty controls -->
+              <div style="display:flex; align-items:center; gap:4px;">
+                <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
+                <span style="font-weight:bold; min-width:18px; text-align:center;">${item.qty}</span>
+                <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
+              </div>
+
+              <!-- Base Price -->
+              <div class="price-group">
+                <span>Std €</span>
+                <input type="number" step="0.01" class="num-input" value="${item.price}" onchange="updatePrice(${index}, this.value)">
+              </div>
+
+              <!-- Offer / Special Price Override -->
+              <div class="price-group">
+                <span style="color:red; font-weight:600;">Offer €</span>
+                <input type="number" step="0.01" class="num-input" placeholder="Optional" value="${item.overridePrice ?? ''}" onchange="updateOverridePrice(${index}, this.value)">
+              </div>
             </div>
           </div>
         `;
@@ -245,13 +266,34 @@
       saveData();
     }
 
-    function togglePantry(index) {
-      cart[index].inPantry = !cart[index].inPantry;
+    // Live Inline Updates
+    function updateName(index, val) {
+      cart[index].name = val;
+      saveData();
+    }
+
+    function updatePrice(index, val) {
+      cart[index].price = parseFloat(val) || 0;
+      calculateTotals();
+      saveData();
+    }
+
+    function updateOverridePrice(index, val) {
+      cart[index].overridePrice = val !== '' ? parseFloat(val) : null;
+      calculateTotals();
+      saveData();
+    }
+
+    function updateQty(index, delta) {
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
       renderCart();
     }
 
-    function setOverridePrice(index, val) {
-      cart[index].overridePrice = val !== '' ? parseFloat(val) : null;
+    function togglePantry(index) {
+      cart[index].inPantry = !cart[index].inPantry;
       renderCart();
     }
 
@@ -397,10 +439,10 @@
         return;
       }
 
-      filtered.forEach(item => {
+      filtered.forEach((item) => {
         container.innerHTML += `
-          <div class="item-row">
-            <div>
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+            <div style="flex:1;">
               <strong>${item.name}</strong>
               <div style="font-size:0.75rem; color:var(--subtext);">Std: €${item.price.toFixed(2)}</div>
             </div>
@@ -427,10 +469,7 @@
 
       if (!name) return alert("Please enter an item name");
 
-      // Save to master catalog
       catalog.push({ name, price });
-      
-      // Add to trolley
       cart.push({ id: Date.now(), name, price, overridePrice: null, qty: 1, inPantry: false });
 
       document.getElementById('custom-item-name').value = '';
