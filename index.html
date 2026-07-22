@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dunnes Smart Shopper</title>
+  <!-- ZXing Barcode Scanning Library -->
+  <script src="https://unpkg.com/@zxing/library@latest"></script>
+  <style>
+    :root {
+      --primary: #059669;
+      --primary-dark: #047857;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --subtext: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); margin: 0; padding: 0; padding-bottom: 80px; }
+
+    /* Top Header */
+    .header { background: #0f172a; color: white; padding: 16px; text-align: center; border-bottom: 4px solid var(--primary); }
+    .header h1 { margin: 0; font-size: 1.25rem; }
+
+    /* Navigation Tabs */
+    .tabs { display: flex; background: white; border-bottom: 1px solid var(--border); sticky; top: 0; z-index: 10; }
+    .tab-btn { flex: 1; padding: 12px; background: none; border: none; font-weight: 600; color: var(--subtext); cursor: pointer; }
+    .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
+
+    /* Main Container */
+    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Cards */
+    .card { background: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+
+    /* Lists & Items */
+    .item-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .item-row:last-child { border-bottom: none; }
+    .item-info { flex: 1; margin-left: 10px; }
+    .item-name { font-weight: 600; font-size: 0.95rem; }
+    .item-sub { font-size: 0.8rem; color: var(--subtext); }
+    
+    /* Inputs & Controls */
+    input[type="number"], input[type="text"], select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
+    .price-input { width: 70px; text-align: right; }
+    .btn { background: var(--primary); color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 0.95rem; }
+    .btn-small { width: auto; padding: 6px 10px; font-size: 0.8rem; background: var(--primary); }
+    .btn-secondary { background: #475569; }
+    .btn-danger { background: #ef4444; }
+
+    /* Barcode Video Container */
+    #interactive.viewport { width: 100%; height: 220px; background: #000; border-radius: 8px; overflow: hidden; position: relative; }
+    #interactive.viewport video { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Voucher & Summary Box */
+    .summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .summary-line { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.9rem; }
+    .summary-line.bold { font-weight: 700; font-size: 1.05rem; color: var(--primary-dark); }
+    
+    .progress-bar-bg { background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 6px; }
+    .progress-bar-fill { background: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Dunnes Smart Shopper</h1>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('cart')">🛒 Trolley (<span id="cart-count">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('recipes')">🍲 Recipes</button>
+    <button class="tab-btn" onclick="switchTab('scanner')">📷 Scan / Items</button>
+  </div>
+
+  <div class="container">
+
+    <!-- TAB 1: SHOPPING TROLLEY & VOUCHER ENGINE -->
+    <div id="cart" class="tab-content active">
+      
+      <!-- Budget & Cap Control -->
+      <div class="card">
+        <h2>💰 Budget & Voucher Optimiser</h2>
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+          <div style="flex:1;">
+            <label style="font-size:0.8rem; font-weight:600;">Spend Cap Target (€):</label>
+            <input type="number" id="spend-cap" value="120" style="width:100%;" onchange="calculateTotals()">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:0.8rem; font-weight:600;">Re-turn/DRS Slip (€):</label>
+            <input type="number" id="drs-slip" value="2.50" step="0.10" style="width:100%;" onchange="calculateTotals()">
+          </div>
+        </div>
+        
+        <!-- Progress to Next Voucher -->
+        <div style="font-size:0.85rem; color:var(--subtext);" id="voucher-progress-text">Add €0.00 more to unlock next voucher</div>
+        <div class="progress-bar-bg">
+          <div id="voucher-progress-fill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Trolley Items List -->
+      <div class="card">
+        <h2>Active Shopping List</h2>
+        <div id="cart-items-container">
+          <!-- Live items render here -->
+        </div>
+      </div>
+
+      <!-- Final Spend Summary -->
+      <div class="summary-box card">
+        <div class="summary-line"><span>Gross Basket Total:</span><span id="summary-gross">€0.00</span></div>
+        <div class="summary-line" style="color:#16a34a;"><span>Shop & Save Vouchers Applied:</span><span id="summary-vouchers">-€0.00</span></div>
+        <div class="summary-line" style="color:#16a34a;"><span>Bottle Return Slip (DRS):</span><span id="summary-drs">-€0.00</span></div>
+        <hr style="border:none; border-top:1px solid #bbf7d0; margin:8px 0;">
+        <div class="summary-line bold"><span>Final Register Total:</span><span id="summary-net">€0.00</span></div>
+        <div style="font-size:0.75rem; color:#047857; margin-top:4px;" id="cap-allowed-msg"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: RECIPE BUILDER -->
+    <div id="recipes" class="tab-content">
+      <div class="card">
+        <h2>Add New Recipe</h2>
+        <input type="text" id="recipe-name" placeholder="Recipe Name (e.g. Spaghetti Bolognese)" style="width:100%; margin-bottom:8px;">
+        <div id="recipe-ingredients-inputs">
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <input type="text" placeholder="Ingredient (e.g. Minced Beef)" style="flex:2;" class="rec-ing-name">
+            <input type="number" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-small" onclick="addIngredientRow()" style="margin-bottom:10px;">+ Add Ingredient</button>
+        <button class="btn" onclick="saveRecipe()">Save Recipe</button>
+      </div>
+
+      <div class="card">
+        <h2>Saved Recipes</h2>
+        <div id="saved-recipes-container">
+          <!-- Saved recipes list -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BARCODE SCANNER & CATALOG -->
+    <div id="scanner" class="tab-content">
+      <div class="card">
+        <h2>📷 Camera Barcode Scanner</h2>
+        <div id="interactive" class="viewport">
+          <video id="video"></video>
+        </div>
+        <button class="btn" style="margin-top:10px;" onclick="startCamera()">Start Camera Scan</button>
+        <p id="scanner-status" style="font-size:0.85rem; font-weight:bold; color:var(--primary); margin-top:6px;">Status: Camera Idle</p>
+      </div>
+
+      <div class="card">
+        <h2>Quick Add Daily Staples</h2>
+        <div id="staples-list">
+          <!-- Daily staples quick buttons -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- APP STATE DATA ---
+    let cart = [
+      { id: 1, name: "Dunnes Whole Milk 2L", price: 2.25, overridePrice: null, qty: 1, inPantry: false },
+      { id: 2, name: "Wholemeal Bread", price: 1.65, overridePrice: null, qty: 1, inPantry: false },
+      { id: 3, name: "Minced Beef 500g", price: 4.00, overridePrice: null, qty: 1, inPantry: false },
+      { id: 4, name: "Pampers Nappies", price: 6.50, overridePrice: null, qty: 1, inPantry: false }
+    ];
+
+    let recipes = [
+      {
+        id: 101,
+        name: "Chicken Curry",
+        ingredients: [
+          { name: "Chicken Breasts", price: 5.50 },
+          { name: "Curry Sauce Jar", price: 2.10 },
+          { name: "Basmati Rice", price: 1.50 }
+        ]
+      }
+    ];
+
+    let staples = [
+      { name: "Dunnes Fresh Milk 2L", price: 2.25 },
+      { name: "Sliced White Bread", price: 1.40 },
+      { name: "Toilet Roll 9 Pack", price: 4.50 },
+      { name: "Shampoo 400ml", price: 3.20 }
+    ];
+
+    // --- TAB SWITCHING ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    // --- CART RENDERING & LOGIC ---
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      document.getElementById('cart-count').innerText = cart.length;
+      container.innerHTML = '';
+
+      if (cart.length === 0) {
+        container.innerHTML = `<p style="color:var(--subtext); text-align:center;">Your trolley is empty.</p>`;
+        calculateTotals();
+        return;
+      }
+
+      cart.forEach((item, index) => {
+        const activePrice = item.overridePrice !== null ? item.overridePrice : item.price;
+        const html = `
+          <div class="item-row">
+            <input type="checkbox" ${item.inPantry ? '' : 'checked'} onchange="togglePantry(${index})">
+            <div class="item-info" style="${item.inPantry ? 'text-decoration: line-through; opacity:0.5;' : ''}">
+              <div class="item-name">${item.name} ${item.inPantry ? '(In Pantry)' : ''}</div>
+              <div class="item-sub">
+                Std: €${item.price.toFixed(2)} 
+                ${item.overridePrice !== null ? `<b style="color:red;"> | Offer: €${item.overridePrice.toFixed(2)}</b>` : ''}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="number" class="price-input" placeholder="Offer €" value="${item.overridePrice ?? ''}" onchange="setOverridePrice(${index}, this.value)">
+              <button class="btn btn-danger btn-small" onclick="removeItem(${index})">✕</button>
+            </div>
+          </div>
+        `;
+        container.innerHTML += html;
+      });
+
+      calculateTotals();
+    }
+
+    function togglePantry(index) {
+      cart[index].inPantry = !cart[index].inPantry;
+      renderCart();
+    }
+
+    function setOverridePrice(index, val) {
+      cart[index].overridePrice = val !== '' ? parseFloat(val) : null;
+      renderCart();
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    // --- DUNNES VOUCHER CALCULATOR ENGINE ---
+    function calculateTotals() {
+      let grossTotal = 0;
+      cart.forEach(item => {
+        if (!item.inPantry) {
+          const effectivePrice = item.overridePrice !== null ? item.overridePrice : item.price;
+          grossTotal += effectivePrice * item.qty;
+        }
+      });
+
+      // Dunnes Shop & Save Threshold Logic
+      let voucherSavings = 0;
+      let nextThreshold = 25;
+
+      if (grossTotal >= 150) {
+        voucherSavings = Math.floor(grossTotal / 50) * 10;
+        nextThreshold = (Math.floor(grossTotal / 50) + 1) * 50;
+      } else if (grossTotal >= 100) {
+        voucherSavings = 20;
+        nextThreshold = 150;
+      } else if (grossTotal >= 50) {
+        voucherSavings = 10;
+        nextThreshold = 100;
+      } else if (grossTotal >= 25) {
+        voucherSavings = 5;
+        nextThreshold = 50;
+      }
+
+      const drsSlip = parseFloat(document.getElementById('drs-slip').value) || 0;
+      const netTotal = Math.max(0, grossTotal - voucherSavings - drsSlip);
+
+      // Render Totals
+      document.getElementById('summary-gross').innerText = `€${grossTotal.toFixed(2)}`;
+      document.getElementById('summary-vouchers').innerText = `-€${voucherSavings.toFixed(2)}`;
+      document.getElementById('summary-drs').innerText = `-€${drsSlip.toFixed(2)}`;
+      document.getElementById('summary-net').innerText = `€${netTotal.toFixed(2)}`;
+
+      // Calculate Progress Bar to Next Voucher
+      const diff = nextThreshold - grossTotal;
+      const prevThreshold = nextThreshold === 25 ? 0 : (nextThreshold === 50 ? 25 : nextThreshold - 50);
+      const progressPercent = Math.min(100, Math.max(0, ((grossTotal - prevThreshold) / (nextThreshold - prevThreshold)) * 100));
+
+      document.getElementById('voucher-progress-text').innerText = `Add €${diff.toFixed(2)} more to unlock next voucher tier!`;
+      document.getElementById('voucher-progress-fill').style.width = `${progressPercent}%`;
+
+      // Calculate Cap Spend Allowed
+      const spendCap = parseFloat(document.getElementById('spend-cap').value) || 0;
+      const allowedGross = spendCap + Math.floor((spendCap + 30) / 50) * 10;
+      document.getElementById('cap-allowed-msg').innerText = `With a €${spendCap.toFixed(2)} budget cap, you can basket up to €${allowedGross.toFixed(2)} before vouchers apply.`;
+    }
+
+    // --- RECIPES ENGINE ---
+    function addIngredientRow() {
+      const container = document.getElementById('recipe-ingredients-inputs');
+      const row = document.createElement('div');
+      row.style = "display:flex; gap:6px; margin-bottom:6px;";
+      row.innerHTML = `
+        <input type="text" placeholder="Ingredient" style="flex:2;" class="rec-ing-name">
+        <input type="number" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+      `;
+      container.appendChild(row);
+    }
+
+    function saveRecipe() {
+      const name = document.getElementById('recipe-name').value;
+      if (!name) return alert("Please enter a recipe name");
+
+      const names = document.querySelectorAll('.rec-ing-name');
+      const prices = document.querySelectorAll('.rec-ing-price');
+      let ingredients = [];
+
+      names.forEach((el, i) => {
+        if (el.value) {
+          ingredients.push({
+            name: el.value,
+            price: parseFloat(prices[i].value) || 1.50
+          });
+        }
+      });
+
+      recipes.push({ id: Date.now(), name, ingredients });
+      document.getElementById('recipe-name').value = '';
+      document.getElementById('recipe-ingredients-inputs').innerHTML = `
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input type="text" placeholder="Ingredient" style="flex:2;" class="rec-ing-name">
+          <input type="number" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+        </div>`;
+      renderRecipes();
+      alert("Recipe Saved!");
+    }
+
+    function renderRecipes() {
+      const container = document.getElementById('saved-recipes-container');
+      container.innerHTML = '';
+      recipes.forEach(r => {
+        let html = `
+          <div style="border-bottom:1px solid var(--border); padding:8px 0;">
+            <div style="font-weight:bold;">${r.name}</div>
+            <div style="font-size:0.8rem; color:var(--subtext); margin-bottom:6px;">${r.ingredients.map(i => i.name).join(', ')}</div>
+            <button class="btn btn-small" onclick="addRecipeToCart(${r.id})">+ Add All Ingredients to Cart</button>
+          </div>
+        `;
+        container.innerHTML += html;
+      });
+    }
+
+    function addRecipeToCart(recipeId) {
+      const recipe = recipes.find(r => r.id === recipeId);
+      if (recipe) {
+        recipe.ingredients.forEach(ing => {
+          cart.push({
+            id: Date.now() + Math.random(),
+            name: ing.name,
+            price: ing.price,
+            overridePrice: null,
+            qty: 1,
+            inPantry: false
+          });
+        });
+        renderCart();
+        alert(`Added ${recipe.name} ingredients to trolley!`);
+      }
+    }
+
+    // --- STAPLES & BARCODE SCANNER ENGINE ---
+    function renderStaples() {
+      const container = document.getElementById('staples-list');
+      container.innerHTML = '';
+      staples.forEach(s => {
+        container.innerHTML += `
+          <div class="item-row">
+            <div><strong>${s.name}</strong> - €${s.price.toFixed(2)}</div>
+            <button class="btn btn-small" onclick="addStapleToCart('${s.name}', ${s.price})">+ Add</button>
+          </div>
+        `;
+      });
+    }
+
+    function addStapleToCart(name, price) {
+      cart.push({ id: Date.now(), name, price, overridePrice: null, qty: 1, inPantry: false });
+      renderCart();
+    }
+
+    // Camera Scan Initialization
+    function startCamera() {
+      const codeReader = new ZXing.BrowserMultiFormatReader();
+      document.getElementById('scanner-status').innerText = "Status: Camera Active... Point at Barcode";
+
+      codeReader.decodeFromVideoDevice(null, 'video', (result, err) => {
+        if (result) {
+          document.getElementById('scanner-status').innerText = `Scanned Barcode: ${result.text}`;
+          cart.push({
+            id: Date.now(),
+            name: `Scanned Item (${result.text.substring(0, 6)}...)`,
+            price: 2.50,
+            overridePrice: null,
+            qty: 1,
+            inPantry: false
+          });
+          renderCart();
+          alert(`Scanned Barcode ${result.text} added to trolley!`);
+        }
+      });
+    }
+
+    // --- INITIAL APP STARTUP ---
+    renderCart();
+    renderRecipes();
+    renderStaples();
+  </script>
+</body>
+</html>
