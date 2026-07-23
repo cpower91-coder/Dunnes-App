@@ -127,10 +127,8 @@
         <h2>Add New Recipe</h2>
         <input type="text" id="recipe-name" placeholder="Recipe Name (e.g. Spaghetti Bolognese)" style="width:100%; margin-bottom:10px;">
         
-        <label style="font-size:0.8rem; font-weight:600;">Select Ingredients from Catalog:</label>
-        <div id="recipe-ingredients-inputs" style="margin-top:6px;">
-          <!-- Recipe Rows dynamically load here -->
-        </div>
+        <label style="font-size:0.8rem; font-weight:600;">Select or Type Ingredients:</label>
+        <div id="recipe-ingredients-inputs" style="margin-top:6px;"></div>
         <button class="btn btn-secondary btn-small" onclick="addIngredientRow()" style="margin-bottom:10px; margin-top:4px;">+ Add Ingredient Row</button>
         <button class="btn" onclick="saveRecipe()">Save Recipe</button>
       </div>
@@ -277,7 +275,26 @@
       if (evt) evt.target.classList.add('active');
     }
 
-    // --- RENDER CART (SEGREGATED BY CATEGORY) ---
+    // --- HELPER: ENSURE ITEM IS IN MASTER CATALOG ---
+    function ensureItemInCatalog(name, price, category = "Pantry", image = "") {
+      if (!name || !name.trim()) return null;
+      const cleanName = name.trim();
+
+      let catalogItem = catalog.find(c => c.name.trim().toLowerCase() === cleanName.toLowerCase());
+      if (!catalogItem) {
+        catalogItem = {
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          name: cleanName,
+          category: category,
+          price: parseFloat(price) || 0,
+          image: image
+        };
+        catalog.push(catalogItem);
+      }
+      return catalogItem;
+    }
+
+    // --- RENDER CART ---
     function renderCart() {
       const container = document.getElementById('cart-items-container');
       document.getElementById('cart-count').innerText = cart.length;
@@ -289,7 +306,6 @@
         return;
       }
 
-      // Group cart items by Category
       const categories = ['Meat', 'Dairy', 'Produce', 'Pantry', 'Household'];
 
       categories.forEach(cat => {
@@ -397,33 +413,44 @@
       document.getElementById('cap-allowed-msg').innerText = `With a €${spendCap.toFixed(2)} budget cap, you can basket up to €${allowedGross.toFixed(2)} before vouchers apply.`;
     }
 
-    // --- RECIPE BUILDER WITH CATALOG SELECTOR ---
+    // --- RECIPE BUILDER ---
     function buildCatalogDropdownHTML(selectedName = "") {
-      let options = `<option value="">-- Choose from Catalog --</option>`;
+      let options = `<option value="">-- Select from Catalog OR Type below --</option>`;
       catalog.forEach(item => {
         const isSelected = item.name.trim().toLowerCase() === selectedName.trim().toLowerCase() ? 'selected' : '';
         options += `<option value="${item.id}" ${isSelected}>${item.name} (€${item.price.toFixed(2)})</option>`;
       });
-      return `<select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)" style="flex:2;">${options}</select>`;
+      return options;
     }
 
-    function addIngredientRow() {
+    function addIngredientRow(name = "", price = "") {
       const container = document.getElementById('recipe-ingredients-inputs');
       const row = document.createElement('div');
-      row.style = "display:flex; gap:6px; margin-bottom:6px;";
+      row.style = "display:flex; flex-direction:column; gap:4px; margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;";
+      row.className = "rec-ing-row";
       row.innerHTML = `
-        ${buildCatalogDropdownHTML()}
-        <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+        <select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)">
+          ${buildCatalogDropdownHTML(name)}
+        </select>
+        <div style="display:flex; gap:6px;">
+          <input type="text" placeholder="Or type new item name..." value="${name}" style="flex:2;" class="rec-ing-name">
+          <input type="number" step="0.01" placeholder="Price €" value="${price}" style="flex:1;" class="rec-ing-price">
+          <button class="btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
+        </div>
       `;
       container.appendChild(row);
     }
 
     function onRecipeCatalogSelect(selectEl) {
       const itemId = parseInt(selectEl.value);
-      const priceInput = selectEl.nextElementSibling;
+      const row = selectEl.parentElement;
+      const nameInput = row.querySelector('.rec-ing-name');
+      const priceInput = row.querySelector('.rec-ing-price');
+
       const item = catalog.find(c => c.id === itemId);
-      if (item && priceInput) {
-        priceInput.value = item.price;
+      if (item) {
+        if (nameInput) nameInput.value = item.name;
+        if (priceInput) priceInput.value = item.price;
       }
     }
 
@@ -431,28 +458,34 @@
       const name = document.getElementById('recipe-name').value;
       if (!name) return alert("Please enter a recipe name");
 
-      const selects = document.querySelectorAll('#recipe-ingredients-inputs .rec-cat-select');
-      const prices = document.querySelectorAll('#recipe-ingredients-inputs .rec-ing-price');
+      const rows = document.querySelectorAll('#recipe-ingredients-inputs .rec-ing-row');
       let ingredients = [];
 
-      selects.forEach((sel, i) => {
-        const catItem = catalog.find(c => c.id === parseInt(sel.value));
-        if (catItem) {
+      rows.forEach((row) => {
+        const nameVal = row.querySelector('.rec-ing-name').value;
+        const priceVal = parseFloat(row.querySelector('.rec-ing-price').value) || 0;
+
+        if (nameVal && nameVal.trim()) {
+          // AUTO-ADD TO CATALOG IF NOT EXISTS
+          const catalogItem = ensureItemInCatalog(nameVal, priceVal);
+
           ingredients.push({
-            name: catItem.name,
-            category: catItem.category || "Pantry",
-            price: parseFloat(prices[i].value) || catItem.price,
-            image: catItem.image || ""
+            name: catalogItem.name,
+            category: catalogItem.category || "Pantry",
+            price: priceVal || catalogItem.price,
+            image: catalogItem.image || ""
           });
         }
       });
 
-      if (ingredients.length === 0) return alert("Please select at least one ingredient from the catalog.");
+      if (ingredients.length === 0) return alert("Please add at least one ingredient.");
 
       recipes.push({ id: Date.now(), name, ingredients });
       document.getElementById('recipe-name').value = '';
+      
       resetRecipeInputs();
       renderRecipes();
+      renderCatalog();
       saveData();
     }
 
@@ -528,10 +561,15 @@
       container.innerHTML = '';
       recipe.ingredients.forEach(ing => {
         container.innerHTML += `
-          <div style="display:flex; gap:6px; margin-bottom:6px;" class="edit-rec-row">
-            ${buildCatalogDropdownHTML(ing.name)}
-            <input type="number" step="0.01" value="${ing.price}" style="flex:1;" class="rec-ing-price">
-            <button class="btn-danger" onclick="this.parentElement.remove()">✕</button>
+          <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;" class="edit-rec-row">
+            <select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)">
+              ${buildCatalogDropdownHTML(ing.name)}
+            </select>
+            <div style="display:flex; gap:6px;">
+              <input type="text" value="${ing.name}" style="flex:2;" class="rec-ing-name">
+              <input type="number" step="0.01" value="${ing.price}" style="flex:1;" class="rec-ing-price">
+              <button class="btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
+            </div>
           </div>
         `;
       });
@@ -542,11 +580,16 @@
       const container = document.getElementById('edit-recipe-ingredients');
       const row = document.createElement('div');
       row.className = "edit-rec-row";
-      row.style = "display:flex; gap:6px; margin-bottom:6px;";
+      row.style = "display:flex; flex-direction:column; gap:4px; margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;";
       row.innerHTML = `
-        ${buildCatalogDropdownHTML()}
-        <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
-        <button class="btn-danger" onclick="this.parentElement.remove()">✕</button>
+        <select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)">
+          ${buildCatalogDropdownHTML()}
+        </select>
+        <div style="display:flex; gap:6px;">
+          <input type="text" placeholder="Or type new item name..." style="flex:2;" class="rec-ing-name">
+          <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
+          <button class="btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
+        </div>
       `;
       container.appendChild(row);
     }
@@ -557,11 +600,18 @@
       let updatedIngredients = [];
 
       rows.forEach(row => {
-        const select = row.querySelector('.rec-cat-select');
-        const price = parseFloat(row.querySelector('.rec-ing-price').value) || 0;
-        const catItem = catalog.find(c => c.id === parseInt(select.value));
-        if (catItem) {
-          updatedIngredients.push({ name: catItem.name, category: catItem.category, price: price, image: catItem.image || "" });
+        const ingName = row.querySelector('.rec-ing-name').value;
+        const ingPrice = parseFloat(row.querySelector('.rec-ing-price').value) || 0;
+
+        if (ingName && ingName.trim()) {
+          const catalogItem = ensureItemInCatalog(ingName, ingPrice);
+
+          updatedIngredients.push({
+            name: catalogItem.name,
+            category: catalogItem.category || "Pantry",
+            price: ingPrice || catalogItem.price,
+            image: catalogItem.image || ""
+          });
         }
       });
 
@@ -573,6 +623,7 @@
 
       closeRecipeModal();
       renderRecipes();
+      renderCatalog();
       saveData();
     }
 
@@ -655,14 +706,13 @@
 
       if (!name) return alert("Please enter an item name");
 
-      const newItem = { id: Date.now(), name, category, price, image };
-      catalog.push(newItem);
+      const newItem = ensureItemInCatalog(name, price, category, image);
 
-      const existingItem = cart.find(ci => ci.name.trim().toLowerCase() === name.trim().toLowerCase());
+      const existingItem = cart.find(ci => ci.name.trim().toLowerCase() === newItem.name.trim().toLowerCase());
       if (existingItem) {
         existingItem.qty += 1;
       } else {
-        cart.push({ id: Date.now() + 1, name, category, price, overridePrice: null, qty: 1, inPantry: false, image });
+        cart.push({ id: Date.now() + 1, name: newItem.name, category: newItem.category, price: newItem.price, overridePrice: null, qty: 1, inPantry: false, image: newItem.image });
       }
 
       document.getElementById('custom-item-name').value = '';
