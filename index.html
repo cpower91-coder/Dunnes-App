@@ -18,7 +18,7 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: var(--bg); color: var(--text); margin: 0; padding: 0; padding-bottom: 80px; }
 
-    /* Top Header */
+    /* Header */
     .header { background: #0f172a; color: white; padding: 16px; text-align: center; border-bottom: 4px solid var(--primary); }
     .header h1 { margin: 0; font-size: 1.25rem; }
 
@@ -27,27 +27,29 @@
     .tab-btn { flex: 1; padding: 12px; background: none; border: none; font-weight: 600; color: var(--subtext); cursor: pointer; }
     .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
 
-    /* Main Container */
+    /* Container */
     .container { padding: 12px; max-width: 600px; margin: 0 auto; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* Cards */
+    /* Cards & Headers */
     .card { background: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+    .category-header { background: #f1f5f9; padding: 6px 10px; font-weight: 700; font-size: 0.85rem; color: #334155; border-radius: 6px; margin: 12px 0 6px 0; display: flex; align-items: center; gap: 6px; }
 
-    /* Cart Item Card Layout */
-    .cart-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+    /* Cart Item Layout */
+    .cart-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px; }
     .cart-card.pantry { opacity: 0.5; background: #f1f5f9; }
     .cart-top-row { display: flex; align-items: center; gap: 8px; }
+    .item-img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: #eee; flex-shrink: 0; }
     .cart-name-input { font-weight: 600; font-size: 0.95rem; border: 1px solid transparent; background: transparent; width: 100%; border-radius: 4px; padding: 2px 4px; }
     .cart-name-input:focus { border: 1px solid var(--primary); background: #fff; }
     
     .cart-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.8rem; }
     .price-group { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--subtext); }
     
-    /* Inputs & Controls */
-    input[type="number"], input[type="text"] { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; }
+    /* Form Inputs */
+    input[type="number"], input[type="text"], select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; }
     .num-input { width: 65px; text-align: right; }
     .qty-btn { width: 28px; height: 28px; background: #e2e8f0; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     
@@ -64,7 +66,7 @@
     .progress-bar-bg { background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 6px; }
     .progress-bar-fill { background: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
 
-    /* Modals for Editing */
+    /* Modals */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
     .modal-overlay.active { display: flex; }
     .modal { background: white; border-radius: 12px; padding: 18px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
@@ -76,52 +78,43 @@
     <h1>Dunnes Smart Shopper</h1>
   </div>
 
-  <!-- Navigation Tabs -->
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('cart', event)">🛒 Trolley (<span id="cart-count">0</span>)</button>
     <button class="tab-btn" onclick="switchTab('recipes', event)">🍲 Recipes</button>
-    <button class="tab-btn" onclick="switchTab('items', event)">➕ Quick Add</button>
+    <button class="tab-btn" onclick="switchTab('items', event)">➕ Catalog</button>
   </div>
 
   <div class="container">
 
-    <!-- TAB 1: SHOPPING TROLLEY & VOUCHER ENGINE -->
+    <!-- TAB 1: TROLLEY -->
     <div id="cart" class="tab-content active">
-      
-      <!-- Budget & Cap Control -->
       <div class="card">
-        <h2>💰 Budget & Voucher Optimiser</h2>
+        <h2>💰 Budget Optimiser</h2>
         <div style="display:flex; gap:10px; margin-bottom:10px;">
           <div style="flex:1;">
-            <label style="font-size:0.8rem; font-weight:600;">Spend Cap Target (€):</label>
+            <label style="font-size:0.8rem; font-weight:600;">Spend Cap (€):</label>
             <input type="number" id="spend-cap" value="120" style="width:100%;" onchange="calculateTotals()">
           </div>
           <div style="flex:1;">
-            <label style="font-size:0.8rem; font-weight:600;">Re-turn/DRS Slip (€):</label>
+            <label style="font-size:0.8rem; font-weight:600;">Re-turn/DRS (€):</label>
             <input type="number" id="drs-slip" value="0.00" step="0.10" style="width:100%;" onchange="calculateTotals()">
           </div>
         </div>
-        
-        <!-- Progress to Next Voucher -->
-        <div style="font-size:0.85rem; color:var(--subtext);" id="voucher-progress-text">Add €0.00 more to unlock next voucher</div>
+        <div style="font-size:0.85rem; color:var(--subtext);" id="voucher-progress-text">Add €0.00 more for next voucher</div>
         <div class="progress-bar-bg">
           <div id="voucher-progress-fill" class="progress-bar-fill"></div>
         </div>
       </div>
 
-      <!-- Trolley Items List -->
       <div class="card">
         <h2>Active Shopping List</h2>
-        <div id="cart-items-container">
-          <!-- Editable cart items render here -->
-        </div>
+        <div id="cart-items-container"></div>
       </div>
 
-      <!-- Final Spend Summary -->
       <div class="summary-box card">
-        <div class="summary-line"><span>Gross Basket Total:</span><span id="summary-gross">€0.00</span></div>
-        <div class="summary-line" style="color:#16a34a;"><span>Shop & Save Vouchers Applied:</span><span id="summary-vouchers">-€0.00</span></div>
-        <div class="summary-line" style="color:#16a34a;"><span>Bottle Return Slip (DRS):</span><span id="summary-drs">-€0.00</span></div>
+        <div class="summary-line"><span>Gross Total:</span><span id="summary-gross">€0.00</span></div>
+        <div class="summary-line" style="color:#16a34a;"><span>Vouchers Applied:</span><span id="summary-vouchers">-€0.00</span></div>
+        <div class="summary-line" style="color:#16a34a;"><span>DRS Deposit Return:</span><span id="summary-drs">-€0.00</span></div>
         <hr style="border:none; border-top:1px solid #bbf7d0; margin:8px 0;">
         <div class="summary-line bold"><span>Final Register Total:</span><span id="summary-net">€0.00</span></div>
         <div style="font-size:0.75rem; color:#047857; margin-top:4px;" id="cap-allowed-msg"></div>
@@ -132,50 +125,55 @@
     <div id="recipes" class="tab-content">
       <div class="card">
         <h2>Add New Recipe</h2>
-        <input type="text" id="recipe-name" placeholder="Recipe Name (e.g. Spaghetti Bolognese)" style="width:100%; margin-bottom:8px;">
-        <div id="recipe-ingredients-inputs">
-          <div style="display:flex; gap:6px; margin-bottom:6px;">
-            <input type="text" placeholder="Ingredient (e.g. Minced Beef)" style="flex:2;" class="rec-ing-name">
-            <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
-          </div>
+        <input type="text" id="recipe-name" placeholder="Recipe Name (e.g. Spaghetti Bolognese)" style="width:100%; margin-bottom:10px;">
+        
+        <label style="font-size:0.8rem; font-weight:600;">Select Ingredients from Catalog:</label>
+        <div id="recipe-ingredients-inputs" style="margin-top:6px;">
+          <!-- Recipe Rows dynamically load here -->
         </div>
-        <button class="btn btn-secondary btn-small" onclick="addIngredientRow()" style="margin-bottom:10px;">+ Add Ingredient</button>
+        <button class="btn btn-secondary btn-small" onclick="addIngredientRow()" style="margin-bottom:10px; margin-top:4px;">+ Add Ingredient Row</button>
         <button class="btn" onclick="saveRecipe()">Save Recipe</button>
       </div>
 
       <div class="card">
         <h2>Saved Recipes</h2>
-        <div id="saved-recipes-container">
-          <!-- Saved recipes list -->
-        </div>
+        <div id="saved-recipes-container"></div>
       </div>
     </div>
 
-    <!-- TAB 3: SEARCH & QUICK ADD ITEMS -->
+    <!-- TAB 3: CATALOG & STAPLES -->
     <div id="items" class="tab-content">
       <div class="card">
-        <h2>🔍 Search & Quick Add</h2>
-        <input type="text" id="search-input" placeholder="Search item (e.g. Milk, Bread, Shampoo)..." style="width:100%; margin-bottom:10px;" oninput="filterItems()">
+        <h2>🔍 Search & Add New Item</h2>
+        <input type="text" id="search-input" placeholder="Search catalog..." style="width:100%; margin-bottom:10px;" oninput="filterItems()">
         
-        <!-- Add Custom Unsaved Item On-The-Fly -->
-        <div style="display:flex; gap:6px; margin-top:6px;">
-          <input type="text" id="custom-item-name" placeholder="Or type new item name..." style="flex:2;">
-          <input type="number" step="0.01" id="custom-item-price" placeholder="€ Price" style="flex:1;">
-          <button class="btn btn-small" onclick="addCustomItem()">+ Add</button>
+        <div style="display:flex; flex-direction:column; gap:6px; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid var(--border);">
+          <span style="font-weight:600; font-size:0.85rem;">Create New Item for Catalog:</span>
+          <input type="text" id="custom-item-name" placeholder="Item Name (e.g. Sirloin Steak)">
+          <div style="display:flex; gap:6px;">
+            <input type="number" step="0.01" id="custom-item-price" placeholder="Price €" style="flex:1;">
+            <select id="custom-item-cat" style="flex:1.5;">
+              <option value="Meat">🥩 Meat & Poultry</option>
+              <option value="Dairy">🧀 Dairy & Chilled</option>
+              <option value="Produce">🥦 Fruit & Veg</option>
+              <option value="Pantry">🥫 Pantry & Grocery</option>
+              <option value="Household">🧼 Household</option>
+            </select>
+          </div>
+          <input type="text" id="custom-item-img" placeholder="Image URL (optional)">
+          <button class="btn btn-small" onclick="addCustomItem()">+ Add to Catalog & Trolley</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Master Item Catalog / Everyday Staples</h2>
-        <div id="catalog-list">
-          <!-- Filtered catalog renders here -->
-        </div>
+        <h2>Master Item Catalog</h2>
+        <div id="catalog-list"></div>
       </div>
     </div>
 
   </div>
 
-  <!-- MODAL FOR EDITING CATALOG ITEM -->
+  <!-- EDIT CATALOG ITEM MODAL -->
   <div class="modal-overlay" id="edit-catalog-modal">
     <div class="modal">
       <h3 style="margin-top:0;">Edit Master Catalog Item</h3>
@@ -183,9 +181,23 @@
         <label style="font-size:0.8rem; font-weight:600;">Item Name:</label>
         <input type="text" id="edit-cat-name" style="width:100%; margin-top:4px;">
       </div>
-      <div style="margin-bottom:14px;">
+      <div style="margin-bottom:10px;">
+        <label style="font-size:0.8rem; font-weight:600;">Category (Aisle):</label>
+        <select id="edit-cat-category" style="width:100%; margin-top:4px;">
+          <option value="Meat">🥩 Meat & Poultry</option>
+          <option value="Dairy">🧀 Dairy & Chilled</option>
+          <option value="Produce">🥦 Fruit & Veg</option>
+          <option value="Pantry">🥫 Pantry & Grocery</option>
+          <option value="Household">🧼 Household</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
         <label style="font-size:0.8rem; font-weight:600;">Standard Price (€):</label>
         <input type="number" step="0.01" id="edit-cat-price" style="width:100%; margin-top:4px;">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:0.8rem; font-weight:600;">Image URL:</label>
+        <input type="text" id="edit-cat-img" style="width:100%; margin-top:4px;">
       </div>
       <div style="display:flex; gap:8px;">
         <button class="btn" onclick="saveEditedCatalogItem()">Save Changes</button>
@@ -194,7 +206,7 @@
     </div>
   </div>
 
-  <!-- MODAL FOR EDITING RECIPES -->
+  <!-- EDIT RECIPE MODAL -->
   <div class="modal-overlay" id="edit-recipe-modal">
     <div class="modal">
       <h3 style="margin-top:0;">Edit Saved Recipe</h3>
@@ -203,10 +215,8 @@
         <input type="text" id="edit-recipe-name" style="width:100%; margin-top:4px;">
       </div>
       <label style="font-size:0.8rem; font-weight:600;">Ingredients:</label>
-      <div id="edit-recipe-ingredients" style="margin-top:6px; margin-bottom:10px;">
-        <!-- Dynamic ingredient rows load here -->
-      </div>
-      <button class="btn btn-secondary btn-small" onclick="addEditRecipeIngredientRow()" style="margin-bottom:12px;">+ Add Ingredient</button>
+      <div id="edit-recipe-ingredients" style="margin-top:6px; margin-bottom:10px;"></div>
+      <button class="btn btn-secondary btn-small" onclick="addEditRecipeIngredientRow()" style="margin-bottom:12px;">+ Add Ingredient Row</button>
       <div style="display:flex; gap:8px;">
         <button class="btn" onclick="saveEditedRecipe()">Save Recipe</button>
         <button class="btn btn-secondary" onclick="closeRecipeModal()">Cancel</button>
@@ -217,19 +227,19 @@
   <script>
     // --- APP STATE DATA ---
     let cart = JSON.parse(localStorage.getItem('dunnes_cart')) || [
-      { id: 1, name: "Dunnes Whole Milk 2L", price: 2.25, overridePrice: null, qty: 1, inPantry: false },
-      { id: 2, name: "Wholemeal Bread", price: 1.65, overridePrice: null, qty: 1, inPantry: false }
+      { id: 1, name: "Dunnes Fresh Milk 2L", category: "Dairy", price: 2.25, overridePrice: null, qty: 1, inPantry: false, image: "" },
+      { id: 2, name: "Sliced White Bread", category: "Pantry", price: 1.40, overridePrice: null, qty: 1, inPantry: false, image: "" }
     ];
 
     let catalog = JSON.parse(localStorage.getItem('dunnes_catalog')) || [
-      { id: 1, name: "Dunnes Fresh Milk 2L", price: 2.25 },
-      { id: 2, name: "Sliced White Bread", price: 1.40 },
-      { id: 3, name: "Shampoo 400ml", price: 3.20 },
-      { id: 4, name: "Pampers Nappies", price: 6.50 },
-      { id: 5, name: "Dunnes Butter 454g", price: 3.80 },
-      { id: 6, name: "Cheddar Cheese 200g", price: 2.50 },
-      { id: 7, name: "Toilet Roll 9 Pack", price: 4.50 },
-      { id: 8, name: "Eggs 10 Pack", price: 2.85 }
+      { id: 1, name: "Dunnes Fresh Milk 2L", category: "Dairy", price: 2.25, image: "" },
+      { id: 2, name: "Sliced White Bread", category: "Pantry", price: 1.40, image: "" },
+      { id: 3, name: "Chicken Breasts", category: "Meat", price: 5.50, image: "" },
+      { id: 4, name: "Minced Beef 500g", category: "Meat", price: 4.20, image: "" },
+      { id: 5, name: "Cheddar Cheese 200g", category: "Dairy", price: 2.50, image: "" },
+      { id: 6, name: "Chopped Tomatoes 400g", category: "Pantry", price: 0.90, image: "" },
+      { id: 7, name: "Bananas Pack", category: "Produce", price: 1.80, image: "" },
+      { id: 8, name: "Toilet Roll 9 Pack", category: "Household", price: 4.50, image: "" }
     ];
 
     let recipes = JSON.parse(localStorage.getItem('dunnes_recipes')) || [
@@ -237,12 +247,19 @@
         id: 101,
         name: "Chicken Curry",
         ingredients: [
-          { name: "Chicken Breasts", price: 5.50 },
-          { name: "Curry Sauce Jar", price: 2.10 },
-          { name: "Basmati Rice", price: 1.50 }
+          { name: "Chicken Breasts", category: "Meat", price: 5.50 },
+          { name: "Chopped Tomatoes 400g", category: "Pantry", price: 0.90 }
         ]
       }
     ];
+
+    const categoryIcons = {
+      Meat: "🥩 Meat & Poultry",
+      Dairy: "🧀 Dairy & Chilled",
+      Produce: "🥦 Fruit & Veg",
+      Pantry: "🥫 Pantry & Grocery",
+      Household: "🧼 Household"
+    };
 
     let activeEditingCatalogId = null;
     let activeEditingRecipeId = null;
@@ -253,7 +270,6 @@
       localStorage.setItem('dunnes_recipes', JSON.stringify(recipes));
     }
 
-    // --- TAB SWITCHING ---
     function switchTab(tabId, evt) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -261,7 +277,7 @@
       if (evt) evt.target.classList.add('active');
     }
 
-    // --- CART RENDERING & EDITING LOGIC ---
+    // --- RENDER CART (SEGREGATED BY CATEGORY) ---
     function renderCart() {
       const container = document.getElementById('cart-items-container');
       document.getElementById('cart-count').innerText = cart.length;
@@ -273,35 +289,50 @@
         return;
       }
 
-      cart.forEach((item, index) => {
-        const html = `
-          <div class="cart-card ${item.inPantry ? 'pantry' : ''}">
-            <div class="cart-top-row">
-              <input type="checkbox" ${item.inPantry ? '' : 'checked'} onchange="togglePantry(${index})">
-              <input type="text" class="cart-name-input" value="${item.name}" onchange="updateName(${index}, this.value)">
-              <button class="btn-danger" style="width:28px; height:28px; padding:0;" onclick="removeItem(${index})">✕</button>
-            </div>
+      // Group cart items by Category
+      const categories = ['Meat', 'Dairy', 'Produce', 'Pantry', 'Household'];
 
-            <div class="cart-controls-row">
-              <div style="display:flex; align-items:center; gap:4px;">
-                <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
-                <span style="font-weight:bold; min-width:18px; text-align:center;">${item.qty}</span>
-                <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
-              </div>
+      categories.forEach(cat => {
+        const catItems = cart.filter(item => (item.category || 'Pantry') === cat);
+        if (catItems.length > 0) {
+          container.innerHTML += `<div class="category-header">${categoryIcons[cat]}</div>`;
 
-              <div class="price-group">
-                <span>Std €</span>
-                <input type="number" step="0.01" class="num-input" value="${item.price}" onchange="updatePrice(${index}, this.value)">
-              </div>
+          catItems.forEach((item) => {
+            const index = cart.indexOf(item);
+            const fallbackImg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+            const imgSrc = item.image && item.image.trim() !== '' ? item.image : fallbackImg;
 
-              <div class="price-group">
-                <span style="color:red; font-weight:600;">Offer €</span>
-                <input type="number" step="0.01" class="num-input" placeholder="Optional" value="${item.overridePrice ?? ''}" onchange="updateOverridePrice(${index}, this.value)">
+            const html = `
+              <div class="cart-card ${item.inPantry ? 'pantry' : ''}">
+                <div class="cart-top-row">
+                  <input type="checkbox" ${item.inPantry ? '' : 'checked'} onchange="togglePantry(${index})">
+                  <img src="${imgSrc}" class="item-img" onerror="this.src='${fallbackImg}'">
+                  <input type="text" class="cart-name-input" value="${item.name}" onchange="updateName(${index}, this.value)">
+                  <button class="btn-danger" style="width:28px; height:28px; padding:0;" onclick="removeItem(${index})">✕</button>
+                </div>
+
+                <div class="cart-controls-row">
+                  <div style="display:flex; align-items:center; gap:4px;">
+                    <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
+                    <span style="font-weight:bold; min-width:18px; text-align:center;">${item.qty}</span>
+                    <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
+                  </div>
+
+                  <div class="price-group">
+                    <span>Std €</span>
+                    <input type="number" step="0.01" class="num-input" value="${item.price}" onchange="updatePrice(${index}, this.value)">
+                  </div>
+
+                  <div class="price-group">
+                    <span style="color:red; font-weight:600;">Offer €</span>
+                    <input type="number" step="0.01" class="num-input" placeholder="Optional" value="${item.overridePrice ?? ''}" onchange="updateOverridePrice(${index}, this.value)">
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        `;
-        container.innerHTML += html;
+            `;
+            container.innerHTML += html;
+          });
+        }
       });
 
       calculateTotals();
@@ -319,7 +350,7 @@
     function togglePantry(index) { cart[index].inPantry = !cart[index].inPantry; renderCart(); }
     function removeItem(index) { cart.splice(index, 1); renderCart(); }
 
-    // --- DUNNES VOUCHER CALCULATOR ENGINE ---
+    // --- VOUCHER ENGINE ---
     function calculateTotals() {
       let grossTotal = 0;
       cart.forEach(item => {
@@ -358,7 +389,7 @@
       const prevThreshold = nextThreshold === 25 ? 0 : (nextThreshold === 50 ? 25 : nextThreshold - 50);
       const progressPercent = Math.min(100, Math.max(0, ((grossTotal - prevThreshold) / (nextThreshold - prevThreshold)) * 100));
 
-      document.getElementById('voucher-progress-text').innerText = `Add €${diff.toFixed(2)} more to unlock next voucher tier!`;
+      document.getElementById('voucher-progress-text').innerText = `Add €${diff.toFixed(2)} more to unlock next voucher!`;
       document.getElementById('voucher-progress-fill').style.width = `${progressPercent}%`;
 
       const spendCap = parseFloat(document.getElementById('spend-cap').value) || 0;
@@ -366,44 +397,69 @@
       document.getElementById('cap-allowed-msg').innerText = `With a €${spendCap.toFixed(2)} budget cap, you can basket up to €${allowedGross.toFixed(2)} before vouchers apply.`;
     }
 
-    // --- RECIPES ENGINE & EDITING ---
+    // --- RECIPE BUILDER WITH CATALOG SELECTOR ---
+    function buildCatalogDropdownHTML(selectedName = "") {
+      let options = `<option value="">-- Choose from Catalog --</option>`;
+      catalog.forEach(item => {
+        const isSelected = item.name.trim().toLowerCase() === selectedName.trim().toLowerCase() ? 'selected' : '';
+        options += `<option value="${item.id}" ${isSelected}>${item.name} (€${item.price.toFixed(2)})</option>`;
+      });
+      return `<select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)" style="flex:2;">${options}</select>`;
+    }
+
     function addIngredientRow() {
       const container = document.getElementById('recipe-ingredients-inputs');
       const row = document.createElement('div');
       row.style = "display:flex; gap:6px; margin-bottom:6px;";
       row.innerHTML = `
-        <input type="text" placeholder="Ingredient" style="flex:2;" class="rec-ing-name">
+        ${buildCatalogDropdownHTML()}
         <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
       `;
       container.appendChild(row);
+    }
+
+    function onRecipeCatalogSelect(selectEl) {
+      const itemId = parseInt(selectEl.value);
+      const priceInput = selectEl.nextElementSibling;
+      const item = catalog.find(c => c.id === itemId);
+      if (item && priceInput) {
+        priceInput.value = item.price;
+      }
     }
 
     function saveRecipe() {
       const name = document.getElementById('recipe-name').value;
       if (!name) return alert("Please enter a recipe name");
 
-      const names = document.querySelectorAll('.rec-ing-name');
-      const prices = document.querySelectorAll('.rec-ing-price');
+      const selects = document.querySelectorAll('#recipe-ingredients-inputs .rec-cat-select');
+      const prices = document.querySelectorAll('#recipe-ingredients-inputs .rec-ing-price');
       let ingredients = [];
 
-      names.forEach((el, i) => {
-        if (el.value) {
+      selects.forEach((sel, i) => {
+        const catItem = catalog.find(c => c.id === parseInt(sel.value));
+        if (catItem) {
           ingredients.push({
-            name: el.value,
-            price: parseFloat(prices[i].value) || 1.50
+            name: catItem.name,
+            category: catItem.category || "Pantry",
+            price: parseFloat(prices[i].value) || catItem.price,
+            image: catItem.image || ""
           });
         }
       });
 
+      if (ingredients.length === 0) return alert("Please select at least one ingredient from the catalog.");
+
       recipes.push({ id: Date.now(), name, ingredients });
       document.getElementById('recipe-name').value = '';
-      document.getElementById('recipe-ingredients-inputs').innerHTML = `
-        <div style="display:flex; gap:6px; margin-bottom:6px;">
-          <input type="text" placeholder="Ingredient" style="flex:2;" class="rec-ing-name">
-          <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
-        </div>`;
+      resetRecipeInputs();
       renderRecipes();
       saveData();
+    }
+
+    function resetRecipeInputs() {
+      const container = document.getElementById('recipe-ingredients-inputs');
+      container.innerHTML = '';
+      addIngredientRow();
     }
 
     function renderRecipes() {
@@ -429,7 +485,6 @@
       });
     }
 
-    // SMART COMBINE: Merges duplicate items instead of adding a new row
     function addRecipeToCart(recipeId) {
       const recipe = recipes.find(r => r.id === recipeId);
       if (recipe) {
@@ -444,10 +499,12 @@
             cart.push({
               id: Date.now() + Math.random(),
               name: ing.name,
+              category: ing.category || "Pantry",
               price: ing.price,
               overridePrice: null,
               qty: 1,
-              inPantry: false
+              inPantry: false,
+              image: ing.image || ""
             });
           }
         });
@@ -472,8 +529,8 @@
       recipe.ingredients.forEach(ing => {
         container.innerHTML += `
           <div style="display:flex; gap:6px; margin-bottom:6px;" class="edit-rec-row">
-            <input type="text" value="${ing.name}" style="flex:2;" class="edit-ing-name">
-            <input type="number" step="0.01" value="${ing.price}" style="flex:1;" class="edit-ing-price">
+            ${buildCatalogDropdownHTML(ing.name)}
+            <input type="number" step="0.01" value="${ing.price}" style="flex:1;" class="rec-ing-price">
             <button class="btn-danger" onclick="this.parentElement.remove()">✕</button>
           </div>
         `;
@@ -487,8 +544,8 @@
       row.className = "edit-rec-row";
       row.style = "display:flex; gap:6px; margin-bottom:6px;";
       row.innerHTML = `
-        <input type="text" placeholder="Ingredient" style="flex:2;" class="edit-ing-name">
-        <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="edit-ing-price">
+        ${buildCatalogDropdownHTML()}
+        <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
         <button class="btn-danger" onclick="this.parentElement.remove()">✕</button>
       `;
       container.appendChild(row);
@@ -500,9 +557,12 @@
       let updatedIngredients = [];
 
       rows.forEach(row => {
-        const ingName = row.querySelector('.edit-ing-name').value;
-        const ingPrice = parseFloat(row.querySelector('.edit-ing-price').value) || 0;
-        if (ingName) updatedIngredients.push({ name: ingName, price: ingPrice });
+        const select = row.querySelector('.rec-cat-select');
+        const price = parseFloat(row.querySelector('.rec-ing-price').value) || 0;
+        const catItem = catalog.find(c => c.id === parseInt(select.value));
+        if (catItem) {
+          updatedIngredients.push({ name: catItem.name, category: catItem.category, price: price, image: catItem.image || "" });
+        }
       });
 
       const recipe = recipes.find(r => r.id === activeEditingRecipeId);
@@ -520,7 +580,7 @@
       document.getElementById('edit-recipe-modal').classList.remove('active');
     }
 
-    // --- CATALOG ENGINE & EDITING ---
+    // --- CATALOG LOGIC ---
     function renderCatalog(filter = '') {
       const container = document.getElementById('catalog-list');
       container.innerHTML = '';
@@ -528,24 +588,39 @@
       const filtered = catalog.filter(c => c.name.toLowerCase().includes(filter.toLowerCase()));
 
       if (filtered.length === 0) {
-        container.innerHTML = `<p style="font-size:0.85rem; color:var(--subtext);">No matching items found. Add it using the custom box above!</p>`;
+        container.innerHTML = `<p style="font-size:0.85rem; color:var(--subtext);">No matching items found.</p>`;
         return;
       }
 
-      filtered.forEach((item) => {
-        container.innerHTML += `
-          <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
-            <div style="flex:1;">
-              <strong>${item.name}</strong>
-              <div style="font-size:0.75rem; color:var(--subtext);">Std: €${item.price.toFixed(2)}</div>
-            </div>
-            <div style="display:flex; gap:4px;">
-              <button class="btn btn-small" onclick="addCatalogItemToCart('${item.name}', ${item.price})">+ Add</button>
-              <button class="btn-small btn-secondary" onclick="openCatalogModal(${item.id})">✏️</button>
-              <button class="btn-danger" onclick="deleteCatalogItem(${item.id})">✕</button>
-            </div>
-          </div>
-        `;
+      const categories = ['Meat', 'Dairy', 'Produce', 'Pantry', 'Household'];
+
+      categories.forEach(cat => {
+        const catItems = filtered.filter(item => (item.category || 'Pantry') === cat);
+        if (catItems.length > 0) {
+          container.innerHTML += `<div class="category-header">${categoryIcons[cat]}</div>`;
+
+          catItems.forEach((item) => {
+            const fallbackImg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+            const imgSrc = item.image && item.image.trim() !== '' ? item.image : fallbackImg;
+
+            container.innerHTML += `
+              <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+                <div style="display:flex; align-items:center; gap:8px; flex:1;">
+                  <img src="${imgSrc}" class="item-img" onerror="this.src='${fallbackImg}'">
+                  <div>
+                    <strong>${item.name}</strong>
+                    <div style="font-size:0.75rem; color:var(--subtext);">Std: €${item.price.toFixed(2)}</div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:4px;">
+                  <button class="btn btn-small" onclick="addCatalogItemToCart(${item.id})">+ Add</button>
+                  <button class="btn-small btn-secondary" onclick="openCatalogModal(${item.id})">✏️</button>
+                  <button class="btn-danger" onclick="deleteCatalogItem(${item.id})">✕</button>
+                </div>
+              </div>
+            `;
+          });
+        }
       });
     }
 
@@ -554,16 +629,18 @@
       renderCatalog(query);
     }
 
-    // SMART COMBINE: Merges catalog additions into trolley if item already exists
-    function addCatalogItemToCart(name, price) {
+    function addCatalogItemToCart(catalogId) {
+      const item = catalog.find(c => c.id === catalogId);
+      if (!item) return;
+
       const existingItem = cart.find(
-        item => item.name.trim().toLowerCase() === name.trim().toLowerCase()
+        ci => ci.name.trim().toLowerCase() === item.name.trim().toLowerCase()
       );
 
       if (existingItem) {
         existingItem.qty += 1;
       } else {
-        cart.push({ id: Date.now(), name, price, overridePrice: null, qty: 1, inPantry: false });
+        cart.push({ id: Date.now(), name: item.name, category: item.category || "Pantry", price: item.price, overridePrice: null, qty: 1, inPantry: false, image: item.image || "" });
       }
 
       renderCart();
@@ -573,25 +650,27 @@
     function addCustomItem() {
       const name = document.getElementById('custom-item-name').value;
       const price = parseFloat(document.getElementById('custom-item-price').value) || 1.50;
+      const category = document.getElementById('custom-item-cat').value;
+      const image = document.getElementById('custom-item-img').value;
 
       if (!name) return alert("Please enter an item name");
 
-      catalog.push({ id: Date.now(), name, price });
+      const newItem = { id: Date.now(), name, category, price, image };
+      catalog.push(newItem);
 
-      const existingItem = cart.find(
-        item => item.name.trim().toLowerCase() === name.trim().toLowerCase()
-      );
-
+      const existingItem = cart.find(ci => ci.name.trim().toLowerCase() === name.trim().toLowerCase());
       if (existingItem) {
         existingItem.qty += 1;
       } else {
-        cart.push({ id: Date.now() + 1, name, price, overridePrice: null, qty: 1, inPantry: false });
+        cart.push({ id: Date.now() + 1, name, category, price, overridePrice: null, qty: 1, inPantry: false, image });
       }
 
       document.getElementById('custom-item-name').value = '';
       document.getElementById('custom-item-price').value = '';
+      document.getElementById('custom-item-img').value = '';
 
       renderCatalog();
+      resetRecipeInputs();
       renderCart();
       saveData();
       switchTab('cart');
@@ -601,7 +680,9 @@
       activeEditingCatalogId = id;
       const item = catalog.find(c => c.id === id);
       document.getElementById('edit-cat-name').value = item.name;
+      document.getElementById('edit-cat-category').value = item.category || "Pantry";
       document.getElementById('edit-cat-price').value = item.price;
+      document.getElementById('edit-cat-img').value = item.image || "";
       document.getElementById('edit-catalog-modal').classList.add('active');
     }
 
@@ -609,10 +690,13 @@
       const item = catalog.find(c => c.id === activeEditingCatalogId);
       if (item) {
         item.name = document.getElementById('edit-cat-name').value;
+        item.category = document.getElementById('edit-cat-category').value;
         item.price = parseFloat(document.getElementById('edit-cat-price').value) || 0;
+        item.image = document.getElementById('edit-cat-img').value;
       }
       closeCatalogModal();
       renderCatalog();
+      resetRecipeInputs();
       saveData();
     }
 
@@ -623,10 +707,12 @@
     function deleteCatalogItem(id) {
       catalog = catalog.filter(c => c.id !== id);
       renderCatalog();
+      resetRecipeInputs();
       saveData();
     }
 
     // --- INITIAL STARTUP ---
+    resetRecipeInputs();
     renderCart();
     renderRecipes();
     renderCatalog();
