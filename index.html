@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Dunnes Smart Shopper</title>
+  <title>Dunnes Weekly Shopper</title>
   <style>
     :root {
       --primary: #059669;
@@ -16,756 +16,181 @@
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); margin: 0; padding: 0; padding-bottom: 80px; }
+    body { background-color: var(--bg); color: var(--text); margin: 0; padding: 12px; padding-bottom: 40px; }
 
-    /* Header */
-    .header { background: #0f172a; color: white; padding: 16px; text-align: center; border-bottom: 4px solid var(--primary); }
-    .header h1 { margin: 0; font-size: 1.25rem; }
+    .header { background: #0f172a; color: white; padding: 16px; text-align: center; border-radius: 12px; margin-bottom: 12px; }
+    .header h1 { margin: 0; font-size: 1.3rem; }
 
-    /* Navigation Tabs */
-    .tabs { display: flex; background: white; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
-    .tab-btn { flex: 1; padding: 12px; background: none; border: none; font-weight: 600; color: var(--subtext); cursor: pointer; }
-    .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
+    .card { background: var(--card-bg); border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card h2 { margin-top: 0; font-size: 1rem; color: var(--text); }
 
-    /* Container */
-    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
-    /* Cards & Headers */
-    .card { background: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
-    .category-header { background: #f1f5f9; padding: 6px 10px; font-weight: 700; font-size: 0.85rem; color: #334155; border-radius: 6px; margin: 12px 0 6px 0; display: flex; align-items: center; gap: 6px; }
-
-    /* Cart Item Layout */
-    .cart-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px; }
-    .cart-card.pantry { opacity: 0.5; background: #f1f5f9; }
-    .cart-top-row { display: flex; align-items: center; gap: 8px; }
-    .item-img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: #eee; flex-shrink: 0; }
-    .cart-name-input { font-weight: 600; font-size: 0.95rem; border: 1px solid transparent; background: transparent; width: 100%; border-radius: 4px; padding: 2px 4px; }
-    .cart-name-input:focus { border: 1px solid var(--primary); background: #fff; }
+    /* Summary Dashboard */
+    .summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px; }
+    .summary-line { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.9rem; }
+    .summary-line.bold { font-weight: bold; font-size: 1.1rem; color: var(--primary-dark); margin-top: 6px; }
     
-    .cart-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.8rem; }
-    .price-group { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--subtext); }
-    
-    /* Form Inputs */
-    input[type="number"], input[type="text"], select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; }
-    .num-input { width: 65px; text-align: right; }
-    .qty-btn { width: 28px; height: 28px; background: #e2e8f0; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-    
-    .btn { background: var(--primary); color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 0.95rem; }
-    .btn-small { width: auto; padding: 6px 10px; font-size: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; }
-    .btn-secondary { background: #475569; color: white; }
-    .btn-danger { background: #ef4444; color: white; border: none; border-radius: 6px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer; }
-
-    /* Summary Box */
-    .summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; margin-top: 12px; }
-    .summary-line { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.9rem; }
-    .summary-line.bold { font-weight: 700; font-size: 1.05rem; color: var(--primary-dark); }
-    
-    .progress-bar-bg { background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 6px; }
+    .progress-bar-bg { background: #cbd5e1; height: 10px; border-radius: 5px; overflow: hidden; margin: 8px 0 4px 0; }
     .progress-bar-fill { background: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
 
-    /* Modals */
-    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
-    .modal-overlay.active { display: flex; }
-    .modal { background: white; border-radius: 12px; padding: 18px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+    /* Item Row Layout */
+    .item-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 6px; }
+    .item-row.inactive { opacity: 0.45; }
+    .item-info { display: flex; align-items: center; gap: 8px; flex: 1; }
+    .item-name { font-weight: 600; font-size: 0.95rem; border: none; background: transparent; width: 100%; }
+    
+    .item-inputs { display: flex; align-items: center; gap: 6px; }
+    input[type="number"] { width: 55px; padding: 4px; border: 1px solid var(--border); border-radius: 6px; text-align: center; font-size: 0.85rem; }
+    .qty-btn { width: 26px; height: 26px; background: #e2e8f0; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    
+    .btn { background: var(--primary); color: white; border: none; padding: 10px; border-radius: 8px; font-weight: 600; width: 100%; cursor: pointer; }
+    .btn-danger { background: transparent; color: #ef4444; border: none; font-size: 0.9rem; cursor: pointer; padding: 2px 6px; }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <h1>Dunnes Smart Shopper</h1>
+    <h1>🛒 Dunnes Weekly Shopper</h1>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('cart', event)">🛒 Trolley (<span id="cart-count">0</span>)</button>
-    <button class="tab-btn" onclick="switchTab('recipes', event)">🍲 Recipes</button>
-    <button class="tab-btn" onclick="switchTab('items', event)">➕ Catalog</button>
+  <!-- VOUCHER CALCULATOR -->
+  <div class="card summary-box">
+    <div class="summary-line"><span>Basket Gross:</span><span id="gross-total">€0.00</span></div>
+    <div class="summary-line" style="color:#16a34a;"><span>Dunnes Vouchers:</span><span id="voucher-savings">-€0.00</span></div>
+    
+    <div style="margin-top:6px; font-size:0.8rem; font-weight:600; color:var(--subtext);" id="progress-text">Add items to calculate vouchers</div>
+    <div class="progress-bar-bg">
+      <div id="progress-fill" class="progress-bar-fill"></div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid #bbf7d0; margin:8px 0;">
+    <div class="summary-line bold"><span>Estimated Total:</span><span id="net-total">€0.00</span></div>
   </div>
 
-  <div class="container">
-
-    <!-- TAB 1: TROLLEY -->
-    <div id="cart" class="tab-content active">
-      <div class="card">
-        <h2>💰 Budget Optimiser</h2>
-        <div style="display:flex; gap:10px; margin-bottom:10px;">
-          <div style="flex:1;">
-            <label style="font-size:0.8rem; font-weight:600;">Spend Cap (€):</label>
-            <input type="number" id="spend-cap" value="120" style="width:100%;" onchange="calculateTotals()">
-          </div>
-          <div style="flex:1;">
-            <label style="font-size:0.8rem; font-weight:600;">Re-turn/DRS (€):</label>
-            <input type="number" id="drs-slip" value="0.00" step="0.10" style="width:100%;" onchange="calculateTotals()">
-          </div>
-        </div>
-        <div style="font-size:0.85rem; color:var(--subtext);" id="voucher-progress-text">Add €0.00 more for next voucher</div>
-        <div class="progress-bar-bg">
-          <div id="voucher-progress-fill" class="progress-bar-fill"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Active Shopping List</h2>
-        <div id="cart-items-container"></div>
-      </div>
-
-      <div class="summary-box card">
-        <div class="summary-line"><span>Gross Total:</span><span id="summary-gross">€0.00</span></div>
-        <div class="summary-line" style="color:#16a34a;"><span>Vouchers Applied:</span><span id="summary-vouchers">-€0.00</span></div>
-        <div class="summary-line" style="color:#16a34a;"><span>DRS Deposit Return:</span><span id="summary-drs">-€0.00</span></div>
-        <hr style="border:none; border-top:1px solid #bbf7d0; margin:8px 0;">
-        <div class="summary-line bold"><span>Final Register Total:</span><span id="summary-net">€0.00</span></div>
-        <div style="font-size:0.75rem; color:#047857; margin-top:4px;" id="cap-allowed-msg"></div>
-      </div>
-    </div>
-
-    <!-- TAB 2: RECIPE BUILDER -->
-    <div id="recipes" class="tab-content">
-      <div class="card">
-        <h2>Add New Recipe</h2>
-        <input type="text" id="recipe-name" placeholder="Recipe Name (e.g. Spaghetti Bolognese)" style="width:100%; margin-bottom:10px;">
-        
-        <label style="font-size:0.8rem; font-weight:600;">Select or Type Ingredients:</label>
-        <div id="recipe-ingredients-inputs" style="margin-top:6px;"></div>
-        <button class="btn btn-secondary btn-small" onclick="addIngredientRow()" style="margin-bottom:10px; margin-top:4px;">+ Add Ingredient Row</button>
-        <button class="btn" onclick="saveRecipe()">Save Recipe</button>
-      </div>
-
-      <div class="card">
-        <h2>Saved Recipes</h2>
-        <div id="saved-recipes-container"></div>
-      </div>
-    </div>
-
-    <!-- TAB 3: CATALOG & STAPLES -->
-    <div id="items" class="tab-content">
-      <div class="card">
-        <h2>🔍 Search & Add New Item</h2>
-        <input type="text" id="search-input" placeholder="Search catalog..." style="width:100%; margin-bottom:10px;" oninput="filterItems()">
-        
-        <div style="display:flex; flex-direction:column; gap:6px; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid var(--border);">
-          <span style="font-weight:600; font-size:0.85rem;">Create New Item for Catalog:</span>
-          <input type="text" id="custom-item-name" placeholder="Item Name (e.g. Sirloin Steak)">
-          <div style="display:flex; gap:6px;">
-            <input type="number" step="0.01" id="custom-item-price" placeholder="Price €" style="flex:1;">
-            <select id="custom-item-cat" style="flex:1.5;">
-              <option value="Meat">🥩 Meat & Poultry</option>
-              <option value="Dairy">🧀 Dairy & Chilled</option>
-              <option value="Produce">🥦 Fruit & Veg</option>
-              <option value="Pantry">🥫 Pantry & Grocery</option>
-              <option value="Household">🧼 Household</option>
-            </select>
-          </div>
-          <input type="text" id="custom-item-img" placeholder="Image URL (optional)">
-          <button class="btn btn-small" onclick="addCustomItem()">+ Add to Catalog & Trolley</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Master Item Catalog</h2>
-        <div id="catalog-list"></div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- EDIT CATALOG ITEM MODAL -->
-  <div class="modal-overlay" id="edit-catalog-modal">
-    <div class="modal">
-      <h3 style="margin-top:0;">Edit Master Catalog Item</h3>
-      <div style="margin-bottom:10px;">
-        <label style="font-size:0.8rem; font-weight:600;">Item Name:</label>
-        <input type="text" id="edit-cat-name" style="width:100%; margin-top:4px;">
-      </div>
-      <div style="margin-bottom:10px;">
-        <label style="font-size:0.8rem; font-weight:600;">Category (Aisle):</label>
-        <select id="edit-cat-category" style="width:100%; margin-top:4px;">
-          <option value="Meat">🥩 Meat & Poultry</option>
-          <option value="Dairy">🧀 Dairy & Chilled</option>
-          <option value="Produce">🥦 Fruit & Veg</option>
-          <option value="Pantry">🥫 Pantry & Grocery</option>
-          <option value="Household">🧼 Household</option>
-        </select>
-      </div>
-      <div style="margin-bottom:10px;">
-        <label style="font-size:0.8rem; font-weight:600;">Standard Price (€):</label>
-        <input type="number" step="0.01" id="edit-cat-price" style="width:100%; margin-top:4px;">
-      </div>
-      <div style="margin-bottom:14px;">
-        <label style="font-size:0.8rem; font-weight:600;">Image URL:</label>
-        <input type="text" id="edit-cat-img" style="width:100%; margin-top:4px;">
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn" onclick="saveEditedCatalogItem()">Save Changes</button>
-        <button class="btn btn-secondary" onclick="closeCatalogModal()">Cancel</button>
-      </div>
+  <!-- QUICK ADD ITEM -->
+  <div class="card" style="padding:10px;">
+    <div style="display:flex; gap:6px;">
+      <input type="text" id="new-item-name" placeholder="Add item (e.g. Milk 2L)" style="flex:2; padding:8px; border:1px solid var(--border); border-radius:6px;">
+      <input type="number" step="0.01" id="new-item-price" placeholder="Price €" style="flex:1; padding:8px; border:1px solid var(--border); border-radius:6px;">
+      <button onclick="addNewItem()" style="background:var(--primary); color:white; border:none; padding:0 14px; border-radius:6px; font-weight:bold;">+</button>
     </div>
   </div>
 
-  <!-- EDIT RECIPE MODAL -->
-  <div class="modal-overlay" id="edit-recipe-modal">
-    <div class="modal">
-      <h3 style="margin-top:0;">Edit Saved Recipe</h3>
-      <div style="margin-bottom:10px;">
-        <label style="font-size:0.8rem; font-weight:600;">Recipe Title:</label>
-        <input type="text" id="edit-recipe-name" style="width:100%; margin-top:4px;">
-      </div>
-      <label style="font-size:0.8rem; font-weight:600;">Ingredients:</label>
-      <div id="edit-recipe-ingredients" style="margin-top:6px; margin-bottom:10px;"></div>
-      <button class="btn btn-secondary btn-small" onclick="addEditRecipeIngredientRow()" style="margin-bottom:12px;">+ Add Ingredient Row</button>
-      <div style="display:flex; gap:8px;">
-        <button class="btn" onclick="saveEditedRecipe()">Save Recipe</button>
-        <button class="btn btn-secondary" onclick="closeRecipeModal()">Cancel</button>
-      </div>
+  <!-- WEEKLY SHOPPING LIST -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">Weekly List</h2>
+      <button onclick="uncheckAll()" style="font-size:0.75rem; background:#cbd5e1; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Reset List</button>
     </div>
+    <div id="list-container"></div>
   </div>
 
   <script>
-    // --- APP STATE DATA ---
-    let cart = JSON.parse(localStorage.getItem('dunnes_cart')) || [
-      { id: 1, name: "Dunnes Fresh Milk 2L", category: "Dairy", price: 2.25, overridePrice: null, qty: 1, inPantry: false, image: "" },
-      { id: 2, name: "Sliced White Bread", category: "Pantry", price: 1.40, overridePrice: null, qty: 1, inPantry: false, image: "" }
+    let items = JSON.parse(localStorage.getItem('dunnes_simple_items')) || [
+      { id: 1, name: "Dunnes Fresh Milk 2L", price: 2.25, offerPrice: null, qty: 1, active: true },
+      { id: 2, name: "Sliced White Bread", price: 1.40, offerPrice: null, qty: 1, active: true },
+      { id: 3, name: "Chicken Breasts", price: 5.50, offerPrice: null, qty: 1, active: false },
+      { id: 4, name: "Cheddar Cheese", price: 2.50, offerPrice: null, qty: 1, active: false }
     ];
 
-    let catalog = JSON.parse(localStorage.getItem('dunnes_catalog')) || [
-      { id: 1, name: "Dunnes Fresh Milk 2L", category: "Dairy", price: 2.25, image: "" },
-      { id: 2, name: "Sliced White Bread", category: "Pantry", price: 1.40, image: "" },
-      { id: 3, name: "Chicken Breasts", category: "Meat", price: 5.50, image: "" },
-      { id: 4, name: "Minced Beef 500g", category: "Meat", price: 4.20, image: "" },
-      { id: 5, name: "Cheddar Cheese 200g", category: "Dairy", price: 2.50, image: "" },
-      { id: 6, name: "Chopped Tomatoes 400g", category: "Pantry", price: 0.90, image: "" },
-      { id: 7, name: "Bananas Pack", category: "Produce", price: 1.80, image: "" },
-      { id: 8, name: "Toilet Roll 9 Pack", category: "Household", price: 4.50, image: "" }
-    ];
-
-    let recipes = JSON.parse(localStorage.getItem('dunnes_recipes')) || [
-      {
-        id: 101,
-        name: "Chicken Curry",
-        ingredients: [
-          { name: "Chicken Breasts", category: "Meat", price: 5.50 },
-          { name: "Chopped Tomatoes 400g", category: "Pantry", price: 0.90 }
-        ]
-      }
-    ];
-
-    const categoryIcons = {
-      Meat: "🥩 Meat & Poultry",
-      Dairy: "🧀 Dairy & Chilled",
-      Produce: "🥦 Fruit & Veg",
-      Pantry: "🥫 Pantry & Grocery",
-      Household: "🧼 Household"
-    };
-
-    let activeEditingCatalogId = null;
-    let activeEditingRecipeId = null;
-
-    function saveData() {
-      localStorage.setItem('dunnes_cart', JSON.stringify(cart));
-      localStorage.setItem('dunnes_catalog', JSON.stringify(catalog));
-      localStorage.setItem('dunnes_recipes', JSON.stringify(recipes));
+    function save() {
+      localStorage.setItem('dunnes_simple_items', JSON.stringify(items));
     }
 
-    function switchTab(tabId, evt) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      if (evt) evt.target.classList.add('active');
-    }
-
-    // --- HELPER: ENSURE ITEM IS IN MASTER CATALOG ---
-    function ensureItemInCatalog(name, price, category = "Pantry", image = "") {
-      if (!name || !name.trim()) return null;
-      const cleanName = name.trim();
-
-      let catalogItem = catalog.find(c => c.name.trim().toLowerCase() === cleanName.toLowerCase());
-      if (!catalogItem) {
-        catalogItem = {
-          id: Date.now() + Math.floor(Math.random() * 1000),
-          name: cleanName,
-          category: category,
-          price: parseFloat(price) || 0,
-          image: image
-        };
-        catalog.push(catalogItem);
-      }
-      return catalogItem;
-    }
-
-    // --- RENDER CART ---
-    function renderCart() {
-      const container = document.getElementById('cart-items-container');
-      document.getElementById('cart-count').innerText = cart.length;
+    function render() {
+      const container = document.getElementById('list-container');
       container.innerHTML = '';
 
-      if (cart.length === 0) {
-        container.innerHTML = `<p style="color:var(--subtext); text-align:center;">Your trolley is empty.</p>`;
-        calculateTotals();
-        return;
-      }
+      // Sort: Active items top, inactive bottom
+      const sorted = [...items].sort((a, b) => b.active - a.active);
 
-      const categories = ['Meat', 'Dairy', 'Produce', 'Pantry', 'Household'];
-
-      categories.forEach(cat => {
-        const catItems = cart.filter(item => (item.category || 'Pantry') === cat);
-        if (catItems.length > 0) {
-          container.innerHTML += `<div class="category-header">${categoryIcons[cat]}</div>`;
-
-          catItems.forEach((item) => {
-            const index = cart.indexOf(item);
-            const fallbackImg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
-            const imgSrc = item.image && item.image.trim() !== '' ? item.image : fallbackImg;
-
-            const html = `
-              <div class="cart-card ${item.inPantry ? 'pantry' : ''}">
-                <div class="cart-top-row">
-                  <input type="checkbox" ${item.inPantry ? '' : 'checked'} onchange="togglePantry(${index})">
-                  <img src="${imgSrc}" class="item-img" onerror="this.src='${fallbackImg}'">
-                  <input type="text" class="cart-name-input" value="${item.name}" onchange="updateName(${index}, this.value)">
-                  <button class="btn-danger" style="width:28px; height:28px; padding:0;" onclick="removeItem(${index})">✕</button>
-                </div>
-
-                <div class="cart-controls-row">
-                  <div style="display:flex; align-items:center; gap:4px;">
-                    <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
-                    <span style="font-weight:bold; min-width:18px; text-align:center;">${item.qty}</span>
-                    <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
-                  </div>
-
-                  <div class="price-group">
-                    <span>Std €</span>
-                    <input type="number" step="0.01" class="num-input" value="${item.price}" onchange="updatePrice(${index}, this.value)">
-                  </div>
-
-                  <div class="price-group">
-                    <span style="color:red; font-weight:600;">Offer €</span>
-                    <input type="number" step="0.01" class="num-input" placeholder="Optional" value="${item.overridePrice ?? ''}" onchange="updateOverridePrice(${index}, this.value)">
-                  </div>
-                </div>
-              </div>
-            `;
-            container.innerHTML += html;
-          });
-        }
-      });
-
-      calculateTotals();
-      saveData();
-    }
-
-    function updateName(index, val) { cart[index].name = val; saveData(); }
-    function updatePrice(index, val) { cart[index].price = parseFloat(val) || 0; calculateTotals(); saveData(); }
-    function updateOverridePrice(index, val) { cart[index].overridePrice = val !== '' ? parseFloat(val) : null; calculateTotals(); saveData(); }
-    function updateQty(index, delta) {
-      cart[index].qty += delta;
-      if (cart[index].qty <= 0) cart.splice(index, 1);
-      renderCart();
-    }
-    function togglePantry(index) { cart[index].inPantry = !cart[index].inPantry; renderCart(); }
-    function removeItem(index) { cart.splice(index, 1); renderCart(); }
-
-    // --- VOUCHER ENGINE ---
-    function calculateTotals() {
-      let grossTotal = 0;
-      cart.forEach(item => {
-        if (!item.inPantry) {
-          const effectivePrice = item.overridePrice !== null ? item.overridePrice : item.price;
-          grossTotal += effectivePrice * item.qty;
-        }
-      });
-
-      let voucherSavings = 0;
-      let nextThreshold = 25;
-
-      if (grossTotal >= 150) {
-        voucherSavings = Math.floor(grossTotal / 50) * 10;
-        nextThreshold = (Math.floor(grossTotal / 50) + 1) * 50;
-      } else if (grossTotal >= 100) {
-        voucherSavings = 20;
-        nextThreshold = 150;
-      } else if (grossTotal >= 50) {
-        voucherSavings = 10;
-        nextThreshold = 100;
-      } else if (grossTotal >= 25) {
-        voucherSavings = 5;
-        nextThreshold = 50;
-      }
-
-      const drsSlip = parseFloat(document.getElementById('drs-slip').value) || 0;
-      const netTotal = Math.max(0, grossTotal - voucherSavings - drsSlip);
-
-      document.getElementById('summary-gross').innerText = `€${grossTotal.toFixed(2)}`;
-      document.getElementById('summary-vouchers').innerText = `-€${voucherSavings.toFixed(2)}`;
-      document.getElementById('summary-drs').innerText = `-€${drsSlip.toFixed(2)}`;
-      document.getElementById('summary-net').innerText = `€${netTotal.toFixed(2)}`;
-
-      const diff = nextThreshold - grossTotal;
-      const prevThreshold = nextThreshold === 25 ? 0 : (nextThreshold === 50 ? 25 : nextThreshold - 50);
-      const progressPercent = Math.min(100, Math.max(0, ((grossTotal - prevThreshold) / (nextThreshold - prevThreshold)) * 100));
-
-      document.getElementById('voucher-progress-text').innerText = `Add €${diff.toFixed(2)} more to unlock next voucher!`;
-      document.getElementById('voucher-progress-fill').style.width = `${progressPercent}%`;
-
-      const spendCap = parseFloat(document.getElementById('spend-cap').value) || 0;
-      const allowedGross = spendCap + Math.floor((spendCap + 30) / 50) * 10;
-      document.getElementById('cap-allowed-msg').innerText = `With a €${spendCap.toFixed(2)} budget cap, you can basket up to €${allowedGross.toFixed(2)} before vouchers apply.`;
-    }
-
-    // --- RECIPE BUILDER ---
-    function buildCatalogDropdownHTML(selectedName = "") {
-      let options = `<option value="">-- Select from Catalog OR Type below --</option>`;
-      catalog.forEach(item => {
-        const isSelected = item.name.trim().toLowerCase() === selectedName.trim().toLowerCase() ? 'selected' : '';
-        options += `<option value="${item.id}" ${isSelected}>${item.name} (€${item.price.toFixed(2)})</option>`;
-      });
-      return options;
-    }
-
-    function addIngredientRow(name = "", price = "") {
-      const container = document.getElementById('recipe-ingredients-inputs');
-      const row = document.createElement('div');
-      row.style = "display:flex; flex-direction:column; gap:4px; margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;";
-      row.className = "rec-ing-row";
-      row.innerHTML = `
-        <select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)">
-          ${buildCatalogDropdownHTML(name)}
-        </select>
-        <div style="display:flex; gap:6px;">
-          <input type="text" placeholder="Or type new item name..." value="${name}" style="flex:2;" class="rec-ing-name">
-          <input type="number" step="0.01" placeholder="Price €" value="${price}" style="flex:1;" class="rec-ing-price">
-          <button class="btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
-        </div>
-      `;
-      container.appendChild(row);
-    }
-
-    function onRecipeCatalogSelect(selectEl) {
-      const itemId = parseInt(selectEl.value);
-      const row = selectEl.parentElement;
-      const nameInput = row.querySelector('.rec-ing-name');
-      const priceInput = row.querySelector('.rec-ing-price');
-
-      const item = catalog.find(c => c.id === itemId);
-      if (item) {
-        if (nameInput) nameInput.value = item.name;
-        if (priceInput) priceInput.value = item.price;
-      }
-    }
-
-    function saveRecipe() {
-      const name = document.getElementById('recipe-name').value;
-      if (!name) return alert("Please enter a recipe name");
-
-      const rows = document.querySelectorAll('#recipe-ingredients-inputs .rec-ing-row');
-      let ingredients = [];
-
-      rows.forEach((row) => {
-        const nameVal = row.querySelector('.rec-ing-name').value;
-        const priceVal = parseFloat(row.querySelector('.rec-ing-price').value) || 0;
-
-        if (nameVal && nameVal.trim()) {
-          // AUTO-ADD TO CATALOG IF NOT EXISTS
-          const catalogItem = ensureItemInCatalog(nameVal, priceVal);
-
-          ingredients.push({
-            name: catalogItem.name,
-            category: catalogItem.category || "Pantry",
-            price: priceVal || catalogItem.price,
-            image: catalogItem.image || ""
-          });
-        }
-      });
-
-      if (ingredients.length === 0) return alert("Please add at least one ingredient.");
-
-      recipes.push({ id: Date.now(), name, ingredients });
-      document.getElementById('recipe-name').value = '';
-      
-      resetRecipeInputs();
-      renderRecipes();
-      renderCatalog();
-      saveData();
-    }
-
-    function resetRecipeInputs() {
-      const container = document.getElementById('recipe-ingredients-inputs');
-      container.innerHTML = '';
-      addIngredientRow();
-    }
-
-    function renderRecipes() {
-      const container = document.getElementById('saved-recipes-container');
-      container.innerHTML = '';
-      recipes.forEach((r) => {
-        let html = `
-          <div style="border-bottom:1px solid var(--border); padding:10px 0;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>${r.name}</strong>
-              <div style="display:flex; gap:4px;">
-                <button class="btn-small btn-secondary" onclick="openRecipeModal(${r.id})">✏️ Edit</button>
-                <button class="btn-danger" onclick="deleteRecipe(${r.id})">✕</button>
-              </div>
+      sorted.forEach((item) => {
+        const index = items.indexOf(item);
+        const html = `
+          <div class="item-row ${item.active ? '' : 'inactive'}">
+            <div class="item-info">
+              <input type="checkbox" ${item.active ? 'checked' : ''} onchange="toggleActive(${index})">
+              <input type="text" class="item-name" value="${item.name}" onchange="updateName(${index}, this.value)">
             </div>
-            <div style="font-size:0.8rem; color:var(--subtext); margin:6px 0;">
-              ${r.ingredients.map(i => `${i.name} (€${i.price.toFixed(2)})`).join(', ')}
+
+            <div class="item-inputs">
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
+                <span style="font-size:0.85rem; font-weight:bold; width:16px; text-align:center;">${item.qty}</span>
+                <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
+              </div>
+
+              <input type="number" step="0.01" value="${item.price}" placeholder="Std €" onchange="updatePrice(${index}, this.value)">
+              <input type="number" step="0.01" value="${item.offerPrice ?? ''}" placeholder="Offer €" style="color:red;" onchange="updateOffer(${index}, this.value)">
+              
+              <button class="btn-danger" onclick="deleteItem(${index})">✕</button>
             </div>
-            <button class="btn btn-small" onclick="addRecipeToCart(${r.id})">+ Add Ingredients to Trolley</button>
           </div>
         `;
         container.innerHTML += html;
       });
+
+      calculateTotals();
+      save();
     }
 
-    function addRecipeToCart(recipeId) {
-      const recipe = recipes.find(r => r.id === recipeId);
-      if (recipe) {
-        recipe.ingredients.forEach(ing => {
-          const existingItem = cart.find(
-            item => item.name.trim().toLowerCase() === ing.name.trim().toLowerCase()
-          );
+    function toggleActive(index) { items[index].active = !items[index].active; render(); }
+    function updateName(index, val) { items[index].name = val; save(); }
+    function updatePrice(index, val) { items[index].price = parseFloat(val) || 0; calculateTotals(); save(); }
+    function updateOffer(index, val) { items[index].offerPrice = val !== '' ? parseFloat(val) : null; calculateTotals(); save(); }
+    function updateQty(index, delta) { 
+      items[index].qty = Math.max(1, items[index].qty + delta); 
+      render(); 
+    }
+    function deleteItem(index) { items.splice(index, 1); render(); }
 
-          if (existingItem) {
-            existingItem.qty += 1;
-          } else {
-            cart.push({
-              id: Date.now() + Math.random(),
-              name: ing.name,
-              category: ing.category || "Pantry",
-              price: ing.price,
-              overridePrice: null,
-              qty: 1,
-              inPantry: false,
-              image: ing.image || ""
-            });
-          }
-        });
-        renderCart();
-        switchTab('cart');
-      }
+    function addNewItem() {
+      const name = document.getElementById('new-item-name').value;
+      const price = parseFloat(document.getElementById('new-item-price').value) || 0;
+      if (!name) return;
+
+      items.unshift({ id: Date.now(), name, price, offerPrice: null, qty: 1, active: true });
+      document.getElementById('new-item-name').value = '';
+      document.getElementById('new-item-price').value = '';
+      render();
     }
 
-    function deleteRecipe(id) {
-      recipes = recipes.filter(r => r.id !== id);
-      renderRecipes();
-      saveData();
+    function uncheckAll() {
+      items.forEach(i => i.active = false);
+      render();
     }
 
-    function openRecipeModal(id) {
-      activeEditingRecipeId = id;
-      const recipe = recipes.find(r => r.id === id);
-      document.getElementById('edit-recipe-name').value = recipe.name;
-
-      const container = document.getElementById('edit-recipe-ingredients');
-      container.innerHTML = '';
-      recipe.ingredients.forEach(ing => {
-        container.innerHTML += `
-          <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;" class="edit-rec-row">
-            <select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)">
-              ${buildCatalogDropdownHTML(ing.name)}
-            </select>
-            <div style="display:flex; gap:6px;">
-              <input type="text" value="${ing.name}" style="flex:2;" class="rec-ing-name">
-              <input type="number" step="0.01" value="${ing.price}" style="flex:1;" class="rec-ing-price">
-              <button class="btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
-            </div>
-          </div>
-        `;
-      });
-      document.getElementById('edit-recipe-modal').classList.add('active');
-    }
-
-    function addEditRecipeIngredientRow() {
-      const container = document.getElementById('edit-recipe-ingredients');
-      const row = document.createElement('div');
-      row.className = "edit-rec-row";
-      row.style = "display:flex; flex-direction:column; gap:4px; margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;";
-      row.innerHTML = `
-        <select class="rec-cat-select" onchange="onRecipeCatalogSelect(this)">
-          ${buildCatalogDropdownHTML()}
-        </select>
-        <div style="display:flex; gap:6px;">
-          <input type="text" placeholder="Or type new item name..." style="flex:2;" class="rec-ing-name">
-          <input type="number" step="0.01" placeholder="Price €" style="flex:1;" class="rec-ing-price">
-          <button class="btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
-        </div>
-      `;
-      container.appendChild(row);
-    }
-
-    function saveEditedRecipe() {
-      const name = document.getElementById('edit-recipe-name').value;
-      const rows = document.querySelectorAll('.edit-rec-row');
-      let updatedIngredients = [];
-
-      rows.forEach(row => {
-        const ingName = row.querySelector('.rec-ing-name').value;
-        const ingPrice = parseFloat(row.querySelector('.rec-ing-price').value) || 0;
-
-        if (ingName && ingName.trim()) {
-          const catalogItem = ensureItemInCatalog(ingName, ingPrice);
-
-          updatedIngredients.push({
-            name: catalogItem.name,
-            category: catalogItem.category || "Pantry",
-            price: ingPrice || catalogItem.price,
-            image: catalogItem.image || ""
-          });
+    function calculateTotals() {
+      let gross = 0;
+      items.forEach(i => {
+        if (i.active) {
+          const effectivePrice = i.offerPrice !== null ? i.offerPrice : i.price;
+          gross += effectivePrice * i.qty;
         }
       });
 
-      const recipe = recipes.find(r => r.id === activeEditingRecipeId);
-      if (recipe) {
-        recipe.name = name;
-        recipe.ingredients = updatedIngredients;
+      // Dunnes €10 off €50 calculation
+      let vouchers = 0;
+      let nextTarget = 50;
+
+      if (gross >= 50) {
+        vouchers = Math.floor(gross / 50) * 10;
+        nextTarget = (Math.floor(gross / 50) + 1) * 50;
       }
 
-      closeRecipeModal();
-      renderRecipes();
-      renderCatalog();
-      saveData();
+      const diff = nextTarget - gross;
+      const progress = Math.min(100, (gross % 50) / 50 * 100);
+
+      document.getElementById('gross-total').innerText = `€${gross.toFixed(2)}`;
+      document.getElementById('voucher-savings').innerText = `-€${vouchers.toFixed(2)}`;
+      document.getElementById('net-total').innerText = `€${Math.max(0, gross - vouchers).toFixed(2)}`;
+
+      document.getElementById('progress-text').innerText = gross > 0 
+        ? `Add €${diff.toFixed(2)} more for your next €10 voucher!` 
+        : `Add items to calculate vouchers`;
+      document.getElementById('progress-fill').style.width = `${progress}%`;
     }
 
-    function closeRecipeModal() {
-      document.getElementById('edit-recipe-modal').classList.remove('active');
-    }
-
-    // --- CATALOG LOGIC ---
-    function renderCatalog(filter = '') {
-      const container = document.getElementById('catalog-list');
-      container.innerHTML = '';
-      
-      const filtered = catalog.filter(c => c.name.toLowerCase().includes(filter.toLowerCase()));
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<p style="font-size:0.85rem; color:var(--subtext);">No matching items found.</p>`;
-        return;
-      }
-
-      const categories = ['Meat', 'Dairy', 'Produce', 'Pantry', 'Household'];
-
-      categories.forEach(cat => {
-        const catItems = filtered.filter(item => (item.category || 'Pantry') === cat);
-        if (catItems.length > 0) {
-          container.innerHTML += `<div class="category-header">${categoryIcons[cat]}</div>`;
-
-          catItems.forEach((item) => {
-            const fallbackImg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
-            const imgSrc = item.image && item.image.trim() !== '' ? item.image : fallbackImg;
-
-            container.innerHTML += `
-              <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
-                <div style="display:flex; align-items:center; gap:8px; flex:1;">
-                  <img src="${imgSrc}" class="item-img" onerror="this.src='${fallbackImg}'">
-                  <div>
-                    <strong>${item.name}</strong>
-                    <div style="font-size:0.75rem; color:var(--subtext);">Std: €${item.price.toFixed(2)}</div>
-                  </div>
-                </div>
-                <div style="display:flex; gap:4px;">
-                  <button class="btn btn-small" onclick="addCatalogItemToCart(${item.id})">+ Add</button>
-                  <button class="btn-small btn-secondary" onclick="openCatalogModal(${item.id})">✏️</button>
-                  <button class="btn-danger" onclick="deleteCatalogItem(${item.id})">✕</button>
-                </div>
-              </div>
-            `;
-          });
-        }
-      });
-    }
-
-    function filterItems() {
-      const query = document.getElementById('search-input').value;
-      renderCatalog(query);
-    }
-
-    function addCatalogItemToCart(catalogId) {
-      const item = catalog.find(c => c.id === catalogId);
-      if (!item) return;
-
-      const existingItem = cart.find(
-        ci => ci.name.trim().toLowerCase() === item.name.trim().toLowerCase()
-      );
-
-      if (existingItem) {
-        existingItem.qty += 1;
-      } else {
-        cart.push({ id: Date.now(), name: item.name, category: item.category || "Pantry", price: item.price, overridePrice: null, qty: 1, inPantry: false, image: item.image || "" });
-      }
-
-      renderCart();
-      switchTab('cart');
-    }
-
-    function addCustomItem() {
-      const name = document.getElementById('custom-item-name').value;
-      const price = parseFloat(document.getElementById('custom-item-price').value) || 1.50;
-      const category = document.getElementById('custom-item-cat').value;
-      const image = document.getElementById('custom-item-img').value;
-
-      if (!name) return alert("Please enter an item name");
-
-      const newItem = ensureItemInCatalog(name, price, category, image);
-
-      const existingItem = cart.find(ci => ci.name.trim().toLowerCase() === newItem.name.trim().toLowerCase());
-      if (existingItem) {
-        existingItem.qty += 1;
-      } else {
-        cart.push({ id: Date.now() + 1, name: newItem.name, category: newItem.category, price: newItem.price, overridePrice: null, qty: 1, inPantry: false, image: newItem.image });
-      }
-
-      document.getElementById('custom-item-name').value = '';
-      document.getElementById('custom-item-price').value = '';
-      document.getElementById('custom-item-img').value = '';
-
-      renderCatalog();
-      resetRecipeInputs();
-      renderCart();
-      saveData();
-      switchTab('cart');
-    }
-
-    function openCatalogModal(id) {
-      activeEditingCatalogId = id;
-      const item = catalog.find(c => c.id === id);
-      document.getElementById('edit-cat-name').value = item.name;
-      document.getElementById('edit-cat-category').value = item.category || "Pantry";
-      document.getElementById('edit-cat-price').value = item.price;
-      document.getElementById('edit-cat-img').value = item.image || "";
-      document.getElementById('edit-catalog-modal').classList.add('active');
-    }
-
-    function saveEditedCatalogItem() {
-      const item = catalog.find(c => c.id === activeEditingCatalogId);
-      if (item) {
-        item.name = document.getElementById('edit-cat-name').value;
-        item.category = document.getElementById('edit-cat-category').value;
-        item.price = parseFloat(document.getElementById('edit-cat-price').value) || 0;
-        item.image = document.getElementById('edit-cat-img').value;
-      }
-      closeCatalogModal();
-      renderCatalog();
-      resetRecipeInputs();
-      saveData();
-    }
-
-    function closeCatalogModal() {
-      document.getElementById('edit-catalog-modal').classList.remove('active');
-    }
-
-    function deleteCatalogItem(id) {
-      catalog = catalog.filter(c => c.id !== id);
-      renderCatalog();
-      resetRecipeInputs();
-      saveData();
-    }
-
-    // --- INITIAL STARTUP ---
-    resetRecipeInputs();
-    renderCart();
-    renderRecipes();
-    renderCatalog();
+    render();
   </script>
 </body>
 </html>
