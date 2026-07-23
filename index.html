@@ -429,18 +429,27 @@
       });
     }
 
+    // SMART COMBINE: Merges duplicate items instead of adding a new row
     function addRecipeToCart(recipeId) {
       const recipe = recipes.find(r => r.id === recipeId);
       if (recipe) {
         recipe.ingredients.forEach(ing => {
-          cart.push({
-            id: Date.now() + Math.random(),
-            name: ing.name,
-            price: ing.price,
-            overridePrice: null,
-            qty: 1,
-            inPantry: false
-          });
+          const existingItem = cart.find(
+            item => item.name.trim().toLowerCase() === ing.name.trim().toLowerCase()
+          );
+
+          if (existingItem) {
+            existingItem.qty += 1;
+          } else {
+            cart.push({
+              id: Date.now() + Math.random(),
+              name: ing.name,
+              price: ing.price,
+              overridePrice: null,
+              qty: 1,
+              inPantry: false
+            });
+          }
         });
         renderCart();
         switchTab('cart');
@@ -545,8 +554,18 @@
       renderCatalog(query);
     }
 
+    // SMART COMBINE: Merges catalog additions into trolley if item already exists
     function addCatalogItemToCart(name, price) {
-      cart.push({ id: Date.now(), name, price, overridePrice: null, qty: 1, inPantry: false });
+      const existingItem = cart.find(
+        item => item.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+
+      if (existingItem) {
+        existingItem.qty += 1;
+      } else {
+        cart.push({ id: Date.now(), name, price, overridePrice: null, qty: 1, inPantry: false });
+      }
+
       renderCart();
       switchTab('cart');
     }
@@ -557,9 +576,17 @@
 
       if (!name) return alert("Please enter an item name");
 
-      const newItem = { id: Date.now(), name, price };
-      catalog.push(newItem);
-      cart.push({ id: Date.now() + 1, name, price, overridePrice: null, qty: 1, inPantry: false });
+      catalog.push({ id: Date.now(), name, price });
+
+      const existingItem = cart.find(
+        item => item.name.trim().toLowerCase() === name.trim().toLowerCase()
+      );
+
+      if (existingItem) {
+        existingItem.qty += 1;
+      } else {
+        cart.push({ id: Date.now() + 1, name, price, overridePrice: null, qty: 1, inPantry: false });
+      }
 
       document.getElementById('custom-item-name').value = '';
       document.getElementById('custom-item-price').value = '';
